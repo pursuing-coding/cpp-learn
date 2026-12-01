@@ -39,8 +39,8 @@ suite(test => {
 
     await check(() => page.title(), "cpp-learn");
     await check(() => page.locator(".brand strong").text(), "cpp-learn");
-    await check(() => page.locator(".level-item").count(), 13);
-    await check(() => page.locator(".level-item:disabled").count(), 12);
+    await check(() => page.locator(".level-item").count(), 16);
+    await check(() => page.locator(".level-item:disabled").count(), 15);
     await check(() => page.locator("#resetProgress").enabled(), false);
 
     await check(() => page.locator(".level-item").nth(2).attribute("title"), "完成前一章后解锁");
@@ -51,8 +51,8 @@ suite(test => {
 
     await check(() => page.locator("#consoleOutput").text(), "[本章全部测试通过]", "contains");
     await check(() => page.locator("#consoleOutput").text(), "Unlocked: 2.", "contains");
-    await check(() => page.locator("#progressText").text(), "1/13 章");
-    await check(() => page.locator(".level-item:disabled").count(), 11);
+    await check(() => page.locator("#progressText").text(), "1/16 章");
+    await check(() => page.locator(".level-item:disabled").count(), 14);
     await check(() => page.locator(".level-item").nth(1).enabled(), true);
     await check(() => page.locator("#resetProgress").enabled(), true);
     await check(() => page.locator("#nextLesson").visible(), true);
@@ -63,15 +63,15 @@ suite(test => {
       await dialog.dismiss();
     });
     await page.locator("#resetProgress").click();
-    await check(() => page.locator("#progressText").text(), "1/13 章");
+    await check(() => page.locator("#progressText").text(), "1/16 章");
 
     page.confirm( async (dialog) => {
       assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
       await dialog.accept();
     });
     await page.locator("#resetProgress").click();
-    await check(() => page.locator("#progressText").text(), "0/13 章");
-    await check(() => page.locator(".level-item:disabled").count(), 12);
+    await check(() => page.locator("#progressText").text(), "0/16 章");
+    await check(() => page.locator(".level-item:disabled").count(), 15);
     await check(() => page.locator("#resetProgress").enabled(), false);
   });
 
@@ -126,7 +126,7 @@ suite(test => {
 
     await check(() => page.locator("#consoleOutput").text(), "[全测完成: 本次 7/7 通过", "contains");
     await check(() => page.locator("#consoleOutput").text(), "Unlocked: 4.", "contains");
-    await check(() => page.locator("#progressText").text(), "3/13 章");
+    await check(() => page.locator("#progressText").text(), "3/16 章");
     await check(async () =>
         page.evaluate(() => {
           const state = JSON.parse(localStorage.getItem("cpp-learn-progress-v2") || "{}");
@@ -178,7 +178,7 @@ suite(test => {
     }, oldDraft);
     await page.reload();
 
-    await check(() => page.locator("#progressText").text(), "2/13 章");
+    await check(() => page.locator("#progressText").text(), "2/16 章");
     await check(() => page.locator("#testSummary").text(), "0/3 通过");
     await check(() => page.locator("#codeEditor").value(), /double price = 0\.0/);
     await check(() => page.locator("#draftStatus").text(), "本章有旧版草稿，可下载找回。");
@@ -307,7 +307,7 @@ suite(test => {
     await page.locator("#retryCase").click();
     await check(() => page.locator("#consoleOutput").text(), "[测试用例通过", "contains");
     await check(() => page.locator("#codeEditor").value(), helloWorld);
-    await check(() => page.locator("#progressText").text(), "0/13 章");
+    await check(() => page.locator("#progressText").text(), "0/16 章");
   });
 
   test("uses a 14px caret and preserves selection when switching editors", async ({ page }) => {
@@ -357,7 +357,7 @@ suite(test => {
     await mockCppRunner(page, () => "wrong output\n");
     await page.locator("#submitTask").click();
     await check(() => page.locator("#consoleOutput").text(), "本次 0/1 通过", "contains");
-    await check(() => page.locator("#progressText").text(), "0/13 章");
+    await check(() => page.locator("#progressText").text(), "0/16 章");
     await check(() => page.locator(".level-item").nth(1).enabled(), false);
   });
 
@@ -377,7 +377,7 @@ suite(test => {
     } finally {
       finishRun("Hello, C++ World!\n");
     }
-    await check(() => page.locator("#progressText").text(), "1/13 章");
+    await check(() => page.locator("#progressText").text(), "1/16 章");
     await check(() => page.locator("#lessonArticle h1").text(), /^2\. 变量、类型与输入/);
   });
 
@@ -395,7 +395,7 @@ suite(test => {
     await check(() => page.evaluate(() => {
       const doc = document.querySelector("#resetTab").contentDocument;
       return doc.querySelector(".level-item.is-active") !== null &&
-        doc.querySelector("#progressText")?.textContent === "1/13 章" &&
+        doc.querySelector("#progressText")?.textContent === "1/16 章" &&
         doc.querySelector("#resetProgress")?.disabled === false;
     }), true);
 
@@ -412,7 +412,7 @@ suite(test => {
       });
       assert.equal(didReset, true);
       reply("Hello, C++ World!\n");
-      await check(() => page.locator("#progressText").text(), "0/13 章");
+      await check(() => page.locator("#progressText").text(), "0/16 章");
       await check(() => page.evaluate(() => document.querySelector("#testSummary").textContent), "0/1 通过");
       await page.reload();
       await check(() => page.locator("#codeEditor").value(), /TODO: 输出 Hello, C\+\+ World!/);

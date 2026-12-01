@@ -5,7 +5,8 @@
   "description": "面向 C++ 入门到进阶学习的静态课程实验室。",
   "type": "module",
   "scripts": {
-    "check": "node scripts/validate-lessons.js",
+    "sync-version": "node scripts/sync-version.cjs",
+    "check": "node scripts/sync-version.cjs --check && node --check public/course-data.js && node --check public/drafts.js && node --check public/editor-caret.js && node --check public/project-kit.js && node --check public/app.js && node scripts/validate-lessons.js",
     "test:compiler": "node --test tests/compiler-probe.js",
     "test:solutions": "node scripts/verify-solutions.js",
     "smoke:ui": "node --test tests/native-ui.js",

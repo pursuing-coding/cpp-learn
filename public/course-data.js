@@ -1088,6 +1088,206 @@ int main() {
         { id: "report-invalid-token", title: "非法格式", stdin: "88 90abc", expectedOutput: "invalid" },
         { id: "report-invalid-range", title: "超出成绩范围", stdin: "60 -1", expectedOutput: "invalid" }
       ]
+    },
+    {
+      id: 14,
+      title: "智能指针与 RAII",
+      difficulty: "进阶",
+      estimatedMinutes: 16,
+      goals: [
+        "理解 RAII：用对象生命周期管理堆内存和资源释放",
+        "使用 std::make_unique<T> 创建独占所有权智能指针",
+        "学会用 std::move 转移所有权而非裸指针手动 delete"
+      ],
+      hint: "用 std::make_unique<Node>(value) 构造节点，通过 std::move 把新节点挂到链表或替换原有节点。",
+      tutorial: `## 告别手写 delete
+
+传统 \`new\` / \`delete\` 一旦遇到提前 \`return\` 或异常就会泄漏内存。现代 C++ 使用 **RAII（资源获取即初始化）**，推荐默认使用 \`std::unique_ptr\`（\`<memory>\` 头文件）：
+
+\`\`\`cpp
+#include <memory>
+
+auto p = std::make_unique<int>(42);
+auto p2 = std::move(p); // 所有权转移，p 变为 nullptr
+\`\`\`
+
+### 实战挑战
+读取一行整数（以空格分隔，至少 1 个，可能为空输入），依次为每个整数分配 \`std::unique_ptr<int>\` 节点并用 \`std::move\` 转移所有权累计求总和与最大值。若没有输入任何整数，输出 \`empty\`；否则输出 \`sum max\`（空格分隔）。`,
+      starterCode: String.raw`#include <iostream>
+#include <memory>
+
+int main() {
+    int x;
+    // TODO: 用 std::make_unique<int>(x) 与 std::move 管理输入并统计总和与最大值
+    if (std::cin >> x) {
+        std::cout << 0 << ' ' << 0 << '\n';
+    } else {
+        std::cout << "empty\n";
+    }
+}
+`,
+      answerCode: String.raw`#include <iostream>
+#include <memory>
+#include <utility>
+
+int main() {
+    int x;
+    std::unique_ptr<int> best;
+    long long sum = 0;
+    while (std::cin >> x) {
+        auto current = std::make_unique<int>(x);
+        sum += *current;
+        if (!best || *current > *best) {
+            best = std::move(current);
+        }
+    }
+    if (!best) {
+        std::cout << "empty\n";
+        return 0;
+    }
+    std::cout << sum << ' ' << *best << '\n';
+}
+`,
+      testCases: [
+        { id: "ptr-mixed", title: "正负数混合", stdin: "3 -5 12 4", expectedOutput: "14 12" },
+        { id: "ptr-single", title: "单个整数", stdin: "42", expectedOutput: "42 42" },
+        { id: "ptr-all-neg", title: "全为负数", stdin: "-10 -3 -7", expectedOutput: "-20 -3" },
+        { id: "ptr-empty", title: "空输入", stdin: "", expectedOutput: "empty" }
+      ]
+    },
+    {
+      id: 15,
+      title: "模板与泛型函数",
+      difficulty: "进阶",
+      estimatedMinutes: 15,
+      goals: [
+        "用 template <typename T> 编写可复用的泛型函数",
+        "理解函数模板按调用实参自动推导类型参数",
+        "结合 const 引用参数避免不必要的值拷贝"
+      ],
+      hint: "写出 template <typename T> T clampValue(const T& val, const T& low, const T& high)，用 int 和 double 各调用一次。",
+      tutorial: `## 一份模板，多种类型
+
+很多算法（取较大值、夹逼范围、交换）对 \`int\`、\`double\`、\`std::string\` 逻辑完全一致。使用 \`template <typename T>\` 可以只写一次，由编译器在编译期生成对应类型版本：
+
+\`\`\`cpp
+template <typename T>
+const T& pickMax(const T& a, const T& b) {
+    return (a < b) ? b : a;
+}
+\`\`\`
+
+### 实战挑战
+编写泛型函数模板 \`clampValue(val, low, high)\`，将 \`val\` 限制在闭区间 \`[low, high]\` 内（小于 \`low\` 返回 \`low\`，大于 \`high\` 返回 \`high\`）。程序先读入整数 \`iv, ilo, ihi\`，再读入小数 \`dv, dlo, dhi\`，分别调用同一套模板并用 \`std::fixed << std::setprecision(2)\` 输出整数结果与小数结果（空格分隔）。`,
+      starterCode: String.raw`#include <iomanip>
+#include <iostream>
+
+// TODO: 实现 template <typename T> clampValue(val, low, high)
+
+int main() {
+    int iv, ilo, ihi;
+    double dv, dlo, dhi;
+    if (!(std::cin >> iv >> ilo >> ihi >> dv >> dlo >> dhi)) {
+        return 0;
+    }
+    std::cout << 0 << ' ' << std::fixed << std::setprecision(2) << 0.0 << '\n';
+}
+`,
+      answerCode: String.raw`#include <iomanip>
+#include <iostream>
+
+template <typename T>
+T clampValue(const T& val, const T& low, const T& high) {
+    if (val < low) return low;
+    if (high < val) return high;
+    return val;
+}
+
+int main() {
+    int iv, ilo, ihi;
+    double dv, dlo, dhi;
+    if (!(std::cin >> iv >> ilo >> ihi >> dv >> dlo >> dhi)) {
+        return 0;
+    }
+    int ir = clampValue(iv, ilo, ihi);
+    double dr = clampValue(dv, dlo, dhi);
+    std::cout << ir << ' ' << std::fixed << std::setprecision(2) << dr << '\n';
+}
+`,
+      testCases: [
+        { id: "tpl-low", title: "低于下界", stdin: "-5 0 10 1.25 2.0 5.5", expectedOutput: "0 2.00" },
+        { id: "tpl-high", title: "高于上界", stdin: "25 0 10 9.8 2.0 5.5", expectedOutput: "10 5.50" },
+        { id: "tpl-mid", title: "恰好在区间内", stdin: "7 0 10 3.5 2.0 5.5", expectedOutput: "7 3.50" },
+        { id: "tpl-edge", title: "边界相等", stdin: "10 0 10 2.0 2.0 5.5", expectedOutput: "10 2.00" }
+      ]
+    },
+    {
+      id: 16,
+      title: "STL 算法与 Lambda",
+      difficulty: "挑战",
+      estimatedMinutes: 18,
+      goals: [
+        "配合 <algorithm> 和 <numeric> 用 std::sort 与 std::count_if 替代手写循环",
+        "用 Lambda 表达式 [捕获](参数){ 函数体 } 定义就地排序与谓词",
+        "用 std::accumulate 计算容器元素累加和"
+      ],
+      hint: "先按绝对值或条件筛选偶数，再对筛选或原数组用 std::sort(..., [](int a, int b){ ... }) 和 std::count_if / std::accumulate。",
+      tutorial: `## 用算法库表达意图
+
+现代 C++ 提倡 **No Raw Loops（少写裸循环）**：把遍历细节交给 \`std::sort\`、\`std::count_if\`、\`std::accumulate\`，把变化规则写进轻量的 **Lambda** 表达式里：
+
+\`\`\`cpp
+int threshold = 60;
+int passed = std::count_if(scores.begin(), scores.end(),
+    [threshold](int s) { return s >= threshold; });
+\`\`\`
+
+### 实战挑战
+先读入门槛整数 \`k\` 与数组长度 \`n\`，再读入 \`n\` 个整数存入 \`std::vector<int>\`。使用 STL 算法与 Lambda：1) 统计 \`>= k\` 的元素个数；2) 计算全部元素的总和；3) 将全部元素**降序排列**。依次输出 \`达标个数 总和\`（第一行）和降序后的序列（第二行，空格分隔；若 \`n == 0\` 则输出 \`0 0\`）。`,
+      starterCode: String.raw`#include <algorithm>
+#include <iostream>
+#include <numeric>
+#include <vector>
+
+int main() {
+    int k, n;
+    if (!(std::cin >> k >> n)) return 0;
+    std::vector<int> nums(n);
+    for (int i = 0; i < n; ++i) std::cin >> nums[i];
+
+    // TODO: 使用 std::count_if、std::accumulate、std::sort 与 Lambda 完成统计与降序输出
+    std::cout << 0 << ' ' << 0 << '\n';
+}
+`,
+      answerCode: String.raw`#include <algorithm>
+#include <iostream>
+#include <numeric>
+#include <vector>
+
+int main() {
+    int k, n;
+    if (!(std::cin >> k >> n)) return 0;
+    std::vector<int> nums(n);
+    for (int i = 0; i < n; ++i) std::cin >> nums[i];
+
+    auto passed = std::count_if(nums.begin(), nums.end(), [k](int x) { return x >= k; });
+    long long sum = std::accumulate(nums.begin(), nums.end(), 0LL);
+    std::sort(nums.begin(), nums.end(), [](int a, int b) { return a > b; });
+
+    std::cout << passed << ' ' << sum << '\n';
+    for (int i = 0; i < n; ++i) {
+        if (i > 0) std::cout << ' ';
+        std::cout << nums[i];
+    }
+    if (n > 0) std::cout << '\n';
+}
+`,
+      testCases: [
+        { id: "stl-normal", title: "常规排序与统计", stdin: "60 5\n55 92 60 74 40", expectedOutput: "3 321\n92 74 60 55 40" },
+        { id: "stl-all-pass", title: "全部达标且含负数", stdin: "-10 3\n-5 -10 8", expectedOutput: "3 -7\n8 -5 -10" },
+        { id: "stl-single", title: "单元素未达标", stdin: "100 1\n99", expectedOutput: "0 99\n99" },
+        { id: "stl-empty", title: "空数组", stdin: "60 0", expectedOutput: "0 0" }
+      ]
     }
   ];
 })();

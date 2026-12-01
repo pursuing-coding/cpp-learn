@@ -3,7 +3,8 @@ const totalLessons = lessons.length;
 const groupDefinitions = [
   { title: "语言基础", start: 0, end: 5 },
   { title: "独立练习", start: 5, end: 10 },
-  { title: "从练习到项目", start: 10, end: 13 }
+  { title: "从练习到项目", start: 10, end: 13 },
+  { title: "现代 C++ 进阶", start: 13, end: 16 }
 ];
 const courseGroups = groupDefinitions
   .map((group) => ({ ...group, lessons: lessons.slice(group.start, group.end) }))
@@ -15,7 +16,7 @@ const themeStorageKey = "cpp-learn-theme";
 const lastLessonStorageKey = "cpp-learn-last-lesson";
 const legacyStateStorageKey = "cpp-learn-state-v1";
 const judge0Endpoint = "https://ce.judge0.com/submissions";
-const cppGccLanguageId = 54;
+const cppGccLanguageId = 105;
 const cppCompilerOptions = "-std=c++17 -pthread";
 const usesLocalRunner = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 const executionTimeoutMs = 45_000;
@@ -176,6 +177,8 @@ function normalizePassedMap(value) {
 
 function readStoredTheme() {
   try {
+    const shared = localStorage.getItem("pursuing-coding.theme");
+    if (shared === "light" || shared === "dark") return shared;
     const theme = localStorage.getItem(themeStorageKey);
     if (theme === "light" || theme === "dark") return theme;
 
@@ -473,7 +476,7 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
 
 function updateProjectBridge() {
   const bridge = document.querySelector("#projectBridge");
-  const available = currentLessonIndex === totalLessons - 1 && completedLessons === totalLessons;
+  const available = getCurrentLesson()?.id === 13 && completedLessons >= 13;
   if (bridge) bridge.hidden = !available;
   continueProject.hidden = !available;
 }
@@ -691,9 +694,14 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try {
     localStorage.setItem(themeStorageKey, theme);
+    localStorage.setItem("pursuing-coding.theme", theme);
   } catch {
     // Keep the selected theme available for this session.
   }
+  const meta = document.querySelector("#themeColor");
+  if (meta) meta.content = theme === "dark" ? "#090d16" : "#eaf0f7";
+  themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
+  themeToggle.setAttribute("aria-label", themeToggle.title);
   themeToggle.innerHTML = `<span class="button-glyph">${theme === "dark" ? "☀" : "☾"}</span>`;
 }
 
@@ -764,6 +772,7 @@ async function fetchJudge0Result(payload, signal) {
     signal,
     body: JSON.stringify(payload)
   });
+  if (response.status === 429) throw new Error("在线编译请求过多，请稍等片刻再试。");
   if (!response.ok) throw new Error("在线运行服务提交失败 (HTTP " + response.status + ")。");
 
   const submission = await response.json();
@@ -791,6 +800,7 @@ async function fetchJudge0Result(payload, signal) {
       signal.addEventListener("abort", abort, { once: true });
     });
     const result = await fetch(resultUrl, { signal, cache: "no-store" });
+    if (result.status === 429) throw new Error("在线编译请求过多，请稍等片刻再试。");
     if (!result.ok) throw new Error("在线运行服务查询失败 (HTTP " + result.status + ")。");
     const data = await result.json();
     if (!Number.isInteger(data.status?.id) || data.status.id < 1) {
@@ -1191,6 +1201,12 @@ function bindEditorShortcuts(textarea, runAction) {
       return;
     }
 
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "/" || event.code === "Slash")) {
+      event.preventDefault();
+      toggleCppComments(textarea);
+      return;
+    }
+
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
       runAction();
@@ -1202,6 +1218,35 @@ function bindEditorShortcuts(textarea, runAction) {
       autoIndentLine(textarea);
     }
   });
+}
+
+function toggleCppComments(textarea) {
+  const { value, selectionStart: start, selectionEnd: end, selectionDirection } = textarea;
+  const lineStart = start === 0 ? 0 : value.lastIndexOf("\n", start - 1) + 1;
+  const lastOffset = end > start ? end - 1 : end;
+  const nextBreak = value.indexOf("\n", lastOffset);
+  const lineEnd = nextBreak < 0 ? value.length : nextBreak;
+  const lines = value.slice(lineStart, lineEnd).split("\n");
+  const nonEmpty = lines.filter((line) => line.trim().length > 0);
+  const uncomment = nonEmpty.length > 0 && nonEmpty.every((line) => /^\s*\/\//.test(line));
+  const minIndent = !uncomment && nonEmpty.length ? Math.min(...nonEmpty.map((line) => line.match(/^\s*/)[0].length)) : 0;
+  let firstDelta = 0;
+  let totalDelta = 0;
+  const replacement = lines.map((line, index) => {
+    let next = line;
+    if (uncomment) next = line.replace(/^(\s*)\/\/\s?/, "$1");
+    else if (line.trim().length > 0) next = line.slice(0, minIndent) + "// " + line.slice(minIndent);
+    else if (lines.length === 1) next = line + "// ";
+    const delta = next.length - line.length;
+    if (index === 0) firstDelta = delta;
+    totalDelta += delta;
+    return next;
+  }).join("\n");
+  editRange(textarea, lineStart, lineEnd, replacement,
+    start === end ? Math.max(lineStart, start + firstDelta) : Math.max(lineStart, start + (start > lineStart ? firstDelta : 0)),
+    start === end ? Math.max(lineStart, start + firstDelta) : Math.max(lineStart, end + totalDelta),
+    selectionDirection
+  );
 }
 
 function bindEditorChrome(textarea, lineNode) {
@@ -1443,6 +1488,11 @@ function bindEvents() {
   window.visualViewport?.addEventListener("resize", renderBackToCode);
   window.addEventListener("focus", () => draftStore.retry());
   window.addEventListener("storage", (event) => {
+    if (event.key === "pursuing-coding.theme") {
+      setTheme(event.newValue === "dark" ? "dark" : "light");
+      syncAnswerDrawerBounds();
+      return;
+    }
     if ([null, resetStorageKey, progressStorageKey].includes(event.key) && refreshStoredProgress()) {
       renderTestCases();
       updateProjectBridge();

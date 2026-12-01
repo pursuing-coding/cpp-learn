@@ -8,12 +8,17 @@
       name="description"
       content="面向 C++ 入门到进阶学习的浏览器课程实验室，支持代码练习、测试用例和本地/在线运行。"
     />
+    <meta name="theme-color" id="themeColor" content="#eaf0f7" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <script>
       try {
+        const shared = localStorage.getItem("pursuing-coding.theme");
         const theme = localStorage.getItem("cpp-learn-theme");
-        const legacy = theme ? null : JSON.parse(localStorage.getItem("cpp-learn-state-v1"));
-        if ((theme ?? legacy?.theme) === "dark") document.documentElement.dataset.theme = "dark";
+        const legacy = (shared || theme) ? null : JSON.parse(localStorage.getItem("cpp-learn-state-v1"));
+        if ((shared ?? theme ?? legacy?.theme) === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.getElementById("themeColor").content = "#090d16";
+        }
       } catch {}
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,12 +29,12 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="./styles.css" />
-    <script src="./course-data.js" defer></script>
-    <script src="./project-kit.js" defer></script>
-    <script src="./drafts.js" defer></script>
-    <script src="./editor-caret.js" defer></script>
-    <script src="./app.js" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=fb055b1c6903" />
+    <script src="./course-data.js?v=fb055b1c6903" defer></script>
+    <script src="./project-kit.js?v=fb055b1c6903" defer></script>
+    <script src="./drafts.js?v=fb055b1c6903" defer></script>
+    <script src="./editor-caret.js?v=fb055b1c6903" defer></script>
+    <script src="./app.js?v=fb055b1c6903" defer></script>
   </head>
   <body>
     <div class="training-app">

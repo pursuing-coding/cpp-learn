@@ -45,8 +45,8 @@ const lessons = context.window.CPP_LESSONS;
 if (!Array.isArray(lessons)) {
   throw new Error("CPP_LESSONS must be an array.");
 }
-if (lessons.length !== 13) {
-  throw new Error(`Expected 13 lessons, found ${lessons.length}.`);
+if (lessons.length !== 16) {
+  throw new Error(`Expected 16 lessons, found ${lessons.length}.`);
 }
 
 const seenIds = new Set();

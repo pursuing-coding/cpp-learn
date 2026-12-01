@@ -63,6 +63,11 @@ function readBody(request) {
 
 function runCommand(command, args, options = {}) {
   return new Promise((resolveRun) => {
+    const { signal } = options;
+    if (signal?.aborted) {
+      resolveRun({ ok: false, stdout: "", stderr: "" });
+      return;
+    }
     const child = spawn(command, args, {
       cwd: options.cwd,
       shell: false,
@@ -74,6 +79,8 @@ function runCommand(command, args, options = {}) {
     let stderr = "";
     let didTimeOut = false;
     let outputLimitReached = false;
+    const abort = () => child.kill("SIGKILL");
+    signal?.addEventListener("abort", abort, { once: true });
     const timer = setTimeout(() => {
       didTimeOut = true;
       child.kill("SIGKILL");
@@ -92,13 +99,15 @@ function runCommand(command, args, options = {}) {
     child.stderr.on("data", (chunk) => { stderr = collectOutput(stderr, chunk); });
     child.on("error", (error) => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
       resolveRun({ ok: false, missingCommand: error.code === "ENOENT", error, stdout, stderr });
     });
-    child.on("close", (code, signal) => {
+    child.on("close", (code, exitSignal) => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
       const diagnostic = outputLimitReached
         ? `输出超过 ${maxOutputLength} 字符限制，已停止。`
-        : signal && !didTimeOut ? `进程因 ${signal} 退出。` : "";
+        : exitSignal && !didTimeOut ? `进程因 ${exitSignal} 退出。` : "";
       resolveRun({
         ok: code === 0 && !didTimeOut && !outputLimitReached,
         code,
@@ -316,26 +325,34 @@ async function handleRun(request, response) {
     return;
   }
 
-  const compiler = await getCompilerStatus();
-  if (!compiler.available) {
-    sendJson(response, 200, runTeachingPreview(code));
-    return;
-  }
-
+  const controller = new AbortController();
+  const { signal } = controller;
+  const disconnect = () => {
+    if (!response.writableEnded) controller.abort();
+  };
+  response.once("close", disconnect);
+  if (response.destroyed) disconnect();
   const workDir = join(tmpdir(), `cpp-learn-${randomUUID()}`);
   const sourceFile = join(workDir, "main.cpp");
   const executableFile = join(workDir, process.platform === "win32" ? "main.exe" : "main");
   const startTime = Date.now();
 
   try {
+    const compiler = await getCompilerStatus();
+    if (signal.aborted) return;
+    if (!compiler.available) {
+      sendJson(response, 200, runTeachingPreview(code));
+      return;
+    }
     await mkdir(workDir, { recursive: true });
     await writeFile(sourceFile, code, "utf8");
 
     const compile = await runCommand(
       compiler.command,
-      ["-std=c++17", "-O2", sourceFile, "-o", executableFile],
-      { cwd: workDir, timeoutMs: compileTimeoutMs }
+      ["-std=c++17", "-pthread", "-O2", sourceFile, "-o", executableFile],
+      { cwd: workDir, timeoutMs: compileTimeoutMs, signal }
     );
+    if (signal.aborted) return;
 
     if (!compile.ok) {
       sendJson(response, 200, {
@@ -352,8 +369,10 @@ async function handleRun(request, response) {
     const result = await runCommand(executableFile, [], {
       cwd: workDir,
       stdin,
-      timeoutMs: runTimeoutMs
+      timeoutMs: runTimeoutMs,
+      signal
     });
+    if (signal.aborted) return;
 
     sendJson(response, 200, {
       status: result.didTimeOut ? "timeout" : result.ok ? "success" : "runtime-error",
@@ -365,6 +384,7 @@ async function handleRun(request, response) {
       durationMs: Date.now() - startTime
     });
   } catch (error) {
+    if (signal.aborted) return;
     sendJson(response, 500, {
       status: "server-error",
       stdout: "",
@@ -372,6 +392,7 @@ async function handleRun(request, response) {
       durationMs: Date.now() - startTime
     });
   } finally {
+    response.removeListener("close", disconnect);
     await rm(workDir, { recursive: true, force: true });
   }
 }

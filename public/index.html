@@ -19,13 +19,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
       rel="stylesheet"
       media="print"
       onload="this.media='all'"
     />
     <link rel="stylesheet" href="./styles.css" />
     <script src="./course-data.js" defer></script>
+    <script src="./project-kit.js" defer></script>
+    <script src="./drafts.js" defer></script>
+    <script src="./editor-caret.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -60,7 +63,6 @@
           </span>
           <div>
             <strong>cpp-learn</strong>
-            <span>C++ 学习路径与代码实验室</span>
           </div>
         </div>
 
@@ -71,6 +73,7 @@
         </div>
 
         <div class="header-actions">
+          <button class="soft-button catalog-toggle" id="catalogToggle" type="button" aria-controls="courseNav" aria-expanded="false">目录</button>
           <button class="square-button" id="themeToggle" type="button" aria-label="切换日夜模式" title="切换日夜模式">
             <span class="button-glyph">☾</span>
           </button>
@@ -80,8 +83,8 @@
         </div>
       </header>
 
-      <div class="study-grid">
-        <aside class="level-sidebar" aria-label="课程章节">
+      <div class="study-grid" id="studyGrid">
+        <aside class="level-sidebar" id="courseNav" aria-label="课程章节">
           <div id="levelList" class="level-list"></div>
         </aside>
 
@@ -95,7 +98,7 @@
               <div class="panel-toolbar">
                 <span><b class="tool-mark">{ }</b> C++ 编辑器 <em>main.cpp</em></span>
                 <div>
-                  <button class="soft-button" id="focusCode" type="button">
+                  <button class="soft-button" id="focusCode" type="button" aria-controls="focusModal" aria-expanded="false">
                     <span class="button-glyph">↗</span>
                     专注代码
                   </button>
@@ -103,28 +106,66 @@
                     <span class="button-glyph">?</span>
                     查看答案
                   </button>
+                  <button class="soft-button" id="downloadCode" type="button" title="下载当前 .cpp 源码" aria-label="下载当前源码">下载</button>
                   <button class="run-button" id="runCode" type="button">
-                    <span class="button-glyph">▶</span>
-                    运行代码
+                    <span class="button-glyph" aria-hidden="true">▶</span>
+                    <span data-run-label>运行代码</span>
                   </button>
                 </div>
               </div>
               <p id="runnerNotice" class="runner-notice" hidden>在线运行和提交会将源码及标准输入发送至 Judge0。</p>
             </div>
-            <div class="code-surface">
-              <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
-              <div class="editor-container">
-                <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
-                <textarea id="codeEditor" spellcheck="false" wrap="off" aria-label="C++ 代码编辑器" aria-description="按 Escape 后可用 Tab 移出编辑器"></textarea>
+            <dialog class="focus-modal focus-dialog" id="focusModal" open role="region" aria-label="代码练习">
+              <header class="focus-header">
+                <strong>专注代码</strong>
+                <div class="focus-actions">
+                  <button class="soft-button" id="focusRun" type="button">
+                    <span class="button-glyph" aria-hidden="true">▶</span>
+                    <span data-run-label>运行</span>
+                  </button>
+                  <button class="square-button compact" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭">
+                    <span class="button-glyph" aria-hidden="true">×</span>
+                  </button>
+                </div>
+              </header>
+              <div class="draft-feedback" id="draftFeedback" hidden>
+                <span id="draftStatus" role="status"></span>
+                <button class="link-button" id="downloadDrafts" type="button">下载草稿</button>
               </div>
-            </div>
+              <div class="focus-body">
+                <div class="code-surface" id="codeSurface">
+                  <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
+                  <div class="editor-container">
+                    <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
+                    <textarea id="codeEditor" spellcheck="false" wrap="off" aria-label="C++ 代码编辑器" aria-description="Esc 后可用 Tab 移出编辑器。按 Command 或 Control 加 Enter 运行代码。"></textarea>
+                  </div>
+                </div>
+                <div class="focus-io-column">
+                  <div class="focus-input-panel">
+                    <div class="focus-console-title"><span>标准输入</span></div>
+                    <textarea id="focusStdinInput" spellcheck="false" wrap="soft" aria-label="专注模式标准输入"></textarea>
+                  </div>
+                  <div class="focus-console">
+                    <div class="focus-console-title">
+                      <span>输出</span>
+                      <span id="focusRunMeta" aria-live="polite">等待运行</span>
+                    </div>
+                    <pre id="focusOutput"></pre>
+                    <footer class="console-footer focus-console-actions" id="focusOutputActions" hidden>
+                      <button class="link-button" id="focusLocateError" type="button" hidden></button>
+                      <button class="link-button" id="focusRetryCase" type="button" hidden>重跑失败用例</button>
+                    </footer>
+                  </div>
+                </div>
+              </div>
+            </dialog>
           </div>
 
           <div class="io-grid">
             <div class="input-panel">
               <div class="panel-toolbar">
-                <span><b class="tool-mark">&lt;</b> 标准输入 <em>stdin</em></span>
-                <button class="link-button" id="clearStdin" type="button">清空输入</button>
+                <span>标准输入 <em>stdin</em></span>
+                <button class="link-button" id="clearStdin" type="button" aria-label="清空输入">清空</button>
               </div>
               <div class="case-dock" aria-label="测试用例">
                 <div class="section-heading-row">
@@ -139,11 +180,16 @@
 
             <div class="console-panel">
               <div class="panel-toolbar">
-                <span><b class="tool-mark">$_</b> 控制台输出 <em>Terminal</em></span>
-                <button class="link-button" id="clearConsole" type="button">清空控制台</button>
+                <span>输出</span>
+                <button class="link-button" id="clearConsole" type="button" aria-label="清空输出">清空</button>
               </div>
-              <pre id="consoleOutput">Loaded: 1. C++ 灵魂与编译模型</pre>
-              <span id="runMeta" class="run-meta" aria-live="polite">等待运行</span>
+              <pre id="consoleOutput"></pre>
+              <footer class="console-footer">
+                <button class="link-button" id="locateError" type="button" hidden></button>
+                <button class="link-button" id="retryCase" type="button" hidden>重跑未通过的用例</button>
+                <button class="link-button" id="returnToCode" type="button" hidden>返回代码</button>
+                <span id="runMeta" class="run-meta" aria-live="polite">等待运行</span>
+              </footer>
             </div>
           </div>
 
@@ -156,6 +202,7 @@
               <span class="button-glyph">→</span>
               下一章
             </button>
+            <button class="next-button" id="continueProject" type="button" hidden>继续开发 →</button>
           </div>
         </section>
       </div>
@@ -176,49 +223,5 @@
       </div>
     </aside>
 
-    <div class="focus-modal" id="focusModal" aria-hidden="true">
-      <div class="focus-dialog" role="dialog" aria-modal="true" aria-label="专注代码">
-        <header class="focus-header">
-          <div>
-            <strong>专注代码</strong>
-            <span>main.cpp · 单文件练习</span>
-          </div>
-          <div class="focus-actions">
-            <button class="soft-button" id="focusRun" type="button">
-              <span class="button-glyph">▶</span>
-              运行
-            </button>
-            <button class="square-button compact" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭">
-              <span class="button-glyph">×</span>
-            </button>
-          </div>
-        </header>
-        <div class="focus-body">
-          <div class="code-surface focus-code-surface">
-            <pre class="editor-lines" id="focusLines" aria-hidden="true">1</pre>
-            <div class="editor-container">
-              <pre class="editor-highlight" id="focusHighlight" aria-hidden="true"></pre>
-              <textarea id="focusEditor" spellcheck="false" wrap="off" aria-label="专注模式 C++ 代码编辑器"></textarea>
-            </div>
-          </div>
-          <div class="focus-io-column">
-            <div class="focus-input-panel">
-              <div class="focus-console-title">
-                <span>输入</span>
-                <span>stdin</span>
-              </div>
-              <textarea id="focusStdinInput" spellcheck="false" wrap="soft" aria-label="专注模式标准输入"></textarea>
-            </div>
-            <div class="focus-console">
-              <div class="focus-console-title">
-                <span>输出</span>
-                <span id="focusRunMeta" aria-live="polite">等待运行</span>
-              </div>
-              <pre id="focusOutput"></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   </body>
 </html>

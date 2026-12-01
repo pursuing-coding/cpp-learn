@@ -7,8 +7,9 @@
   "scripts": {
     "check": "node scripts/validate-lessons.js",
     "test:compiler": "node --test tests/compiler-probe.js",
+    "test:solutions": "node scripts/verify-solutions.js",
     "smoke:ui": "node --test tests/native-ui.js",
-    "verify": "npm run check && npm run test:compiler && npm run smoke:ui",
+    "verify": "npm run check && npm run test:compiler && npm run test:solutions && npm run smoke:ui",
     "start": "node server.js",
     "preview": "node server.js"
   },

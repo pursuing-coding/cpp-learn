@@ -16,7 +16,7 @@ const requiredFields = [
   "estimatedMinutes",
   "goals",
   "hint",
-  "expectedOutput",
+  "testCases",
   "tutorial",
   "starterCode",
   "answerCode"
@@ -31,7 +31,7 @@ if (!fs.existsSync(courseDataPath)) {
 }
 
 const indexHtml = fs.readFileSync(indexPath, "utf8");
-for (const asset of ["./styles.css", "./course-data.js", "./app.js"]) {
+for (const asset of ["./styles.css", "./course-data.js", "./drafts.js", "./editor-caret.js", "./project-kit.js", "./app.js"]) {
   if (!indexHtml.includes(asset)) {
     throw new Error(`public/index.html does not reference ${asset}.`);
   }
@@ -75,6 +75,9 @@ lessons.forEach((lesson, index) => {
   if (String(lesson.tutorial || "").length < 150) {
     throw new Error(`Lesson ${lesson.id} tutorial is too short.`);
   }
+  if (lesson.tutorial.match(/^### 实战挑战\s*$/gm)?.length !== 1) {
+    throw new Error(`Lesson ${lesson.id} must have one task for the practice panel.`);
+  }
   if (!String(lesson.starterCode || "").includes("int main")) {
     throw new Error(`Lesson ${lesson.id} starterCode must include int main.`);
   }
@@ -82,22 +85,25 @@ lessons.forEach((lesson, index) => {
     throw new Error(`Lesson ${lesson.id} answerCode must include int main.`);
   }
 
-  const testCases = Array.isArray(lesson.testCases) && lesson.testCases.length > 0
-    ? lesson.testCases
-    : [{ id: "default", title: "默认样例", stdin: lesson.defaultStdin || "", expectedOutput: lesson.expectedOutput }];
+  if (!Array.isArray(lesson.testCases) || lesson.testCases.length === 0) {
+    throw new Error(`Lesson ${lesson.id} needs at least one test case.`);
+  }
+  const testCases = lesson.testCases;
 
+  const seenCases = new Set();
   testCases.forEach((testCase, testIndex) => {
     for (const field of ["id", "title", "stdin", "expectedOutput"]) {
-      if (!(field in testCase)) {
-        throw new Error(`Lesson ${lesson.id} test case ${testIndex + 1} missing ${field}.`);
+      if (typeof testCase[field] !== "string") {
+        throw new Error(`Lesson ${lesson.id} test case ${testIndex + 1} needs a string for ${field}.`);
       }
     }
     if (!String(testCase.id).trim() || !String(testCase.title).trim()) {
       throw new Error(`Lesson ${lesson.id} test case ${testIndex + 1} has empty id/title.`);
     }
-    if (!String(testCase.expectedOutput).trim() && !String(lesson.expectedOutput).trim()) {
-      throw new Error(`Lesson ${lesson.id} test case ${testIndex + 1} has empty expected output.`);
+    if (seenCases.has(testCase.id)) {
+      throw new Error(`Lesson ${lesson.id} has duplicate case ${testCase.id}.`);
     }
+    seenCases.add(testCase.id);
   });
 
   totalTestCases += testCases.length;

@@ -102,24 +102,24 @@ a:hover {
 
 .training-app {
   display: grid;
-  grid-template-rows: 70px minmax(0, 1fr);
-  width: calc(100vw - 16px);
-  height: calc(100vh - 16px);
-  margin: 8px;
+  grid-template-rows: 58px minmax(0, 1fr);
+  width: 100%;
+  height: 100vh;
+  margin: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 0;
+  border-radius: 0;
   background: var(--app-bg);
-  box-shadow: var(--shadow);
+  box-shadow: none;
   transition: background-color 0.3s, border-color 0.3s;
 }
 
 .app-header {
   display: grid;
   grid-template-columns: 290px minmax(300px, 1fr) auto;
-  gap: 16px;
+  gap: 14px;
   align-items: center;
-  padding: 10px 20px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 85%, transparent);
   backdrop-filter: blur(8px);
@@ -128,7 +128,7 @@ a:hover {
 
 .brand {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
   min-width: 0;
 }
@@ -138,11 +138,11 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   border: 1px solid var(--brand-badge-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--brand-badge-bg);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.15),
@@ -155,8 +155,8 @@ a:hover {
   top: 52%;
   left: 53%;
   transform: translate(-50%, -50%);
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: block;
 }
 
@@ -310,9 +310,9 @@ a:hover {
 .study-grid {
   display: grid;
   grid-template-columns: 210px minmax(340px, 0.64fr) minmax(650px, 1.36fr);
-  gap: 12px;
+  gap: 8px;
   min-height: 0;
-  padding: 12px;
+  padding: 8px 10px 10px;
 }
 
 .level-sidebar,
@@ -326,7 +326,7 @@ a:hover {
 .focus-console,
 .focus-code-surface {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
@@ -335,18 +335,17 @@ a:hover {
   min-height: 0;
   overflow-y: auto;
   background: var(--panel);
-  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .level-list {
-  padding: 8px 0 16px;
+  padding: 0 0 12px;
 }
 
 .level-group-title {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 14px 16px 8px;
+  padding: 10px 12px 7px;
   background: var(--panel);
   color: var(--faint);
   font-size: 0.66rem;
@@ -462,41 +461,35 @@ a:hover {
   min-height: 0;
   overflow-y: auto;
   background: color-mix(in srgb, var(--panel) 94%, transparent);
-  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-.level-sidebar::-webkit-scrollbar,
-.lesson-column::-webkit-scrollbar,
-#consoleOutput::-webkit-scrollbar,
-#focusOutput::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
-.level-sidebar::-webkit-scrollbar-track,
-.lesson-column::-webkit-scrollbar-track,
-#consoleOutput::-webkit-scrollbar-track,
-#focusOutput::-webkit-scrollbar-track,
-.level-sidebar::-webkit-scrollbar-corner,
-.lesson-column::-webkit-scrollbar-corner,
-#consoleOutput::-webkit-scrollbar-corner,
-#focusOutput::-webkit-scrollbar-corner {
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-.level-sidebar::-webkit-scrollbar-thumb,
-.lesson-column::-webkit-scrollbar-thumb,
-#consoleOutput::-webkit-scrollbar-thumb,
-#focusOutput::-webkit-scrollbar-thumb {
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
   border-radius: 999px;
   background: var(--scrollbar-thumb);
+  background-clip: padding-box;
 }
 
-.level-sidebar::-webkit-scrollbar-thumb:hover,
-.lesson-column::-webkit-scrollbar-thumb:hover,
-#consoleOutput::-webkit-scrollbar-thumb:hover,
-#focusOutput::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
 }
 
 .lesson-article {
@@ -989,7 +982,6 @@ a:hover {
   width: 100%;
   min-height: 0;
   margin: 0;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
   overflow: auto;
   padding: 14px 18px;
   color: var(--code-text);
@@ -1404,7 +1396,6 @@ a:hover {
 #focusOutput {
   min-height: 0;
   margin: 0;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
   overflow: auto;
   padding: 18px;
   color: var(--code-text);
@@ -1416,12 +1407,12 @@ a:hover {
 @media (max-width: 1360px) {
   .app-header {
     grid-template-columns: 260px minmax(240px, 1fr) auto;
-    padding: 10px 16px;
+    padding: 8px 14px;
   }
 
   .study-grid {
     grid-template-columns: 182px minmax(320px, 0.58fr) minmax(600px, 1.42fr);
-    gap: 9px;
+    gap: 8px;
   }
 
   .practice-column {
@@ -1499,17 +1490,17 @@ a:hover {
 
   .training-app {
     grid-template-rows: auto minmax(0, 1fr);
-    width: calc(100vw - 12px);
+    width: 100%;
     height: auto;
-    min-height: calc(100vh - 12px);
-    margin: 6px;
+    min-height: 100vh;
+    margin: 0;
     overflow: visible;
   }
 
   .app-header {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px 12px;
-    padding: 10px 12px;
+    padding: 8px 12px;
   }
 
   .progress-hub {
@@ -1588,10 +1579,10 @@ a:hover {
 
 @media (max-width: 560px) {
   .training-app {
-    width: calc(100vw - 8px);
-    min-height: calc(100vh - 8px);
-    margin: 4px;
-    border-radius: 10px;
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    border-radius: 0;
   }
 
   .brand-badge {

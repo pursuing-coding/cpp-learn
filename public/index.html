@@ -8,8 +8,8 @@
       name="description"
       content="面向 C++ 入门到进阶学习的浏览器课程实验室，支持代码练习、测试用例和本地/在线运行。"
     />
-    <meta name="theme-color" id="themeColor" content="#eaf0f7" />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" id="themeColor" content="#ffffff" />
+    <link rel="icon" href="./favicon.svg?v=4" type="image/svg+xml" />
     <script>
       try {
         const shared = localStorage.getItem("pursuing-coding.theme");
@@ -17,7 +17,7 @@
         const legacy = (shared || theme) ? null : JSON.parse(localStorage.getItem("cpp-learn-state-v1"));
         if ((shared ?? theme ?? legacy?.theme) === "dark") {
           document.documentElement.dataset.theme = "dark";
-          document.getElementById("themeColor").content = "#090d16";
+          document.getElementById("themeColor").content = "#111317";
         }
       } catch {}
     </script>
@@ -29,12 +29,12 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="./styles.css?v=9359427e880b" />
-    <script src="./course-data.js?v=9359427e880b" defer></script>
-    <script src="./project-kit.js?v=9359427e880b" defer></script>
-    <script src="./drafts.js?v=9359427e880b" defer></script>
-    <script src="./editor-caret.js?v=9359427e880b" defer></script>
-    <script src="./app.js?v=9359427e880b" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=63f691c28665" />
+    <script src="./course-data.js?v=63f691c28665" defer></script>
+    <script src="./project-kit.js?v=63f691c28665" defer></script>
+    <script src="./drafts.js?v=63f691c28665" defer></script>
+    <script src="./editor-caret.js?v=63f691c28665" defer></script>
+    <script src="./app.js?v=63f691c28665" defer></script>
   </head>
   <body>
     <div class="training-app">
@@ -52,15 +52,9 @@
                   <stop offset="0%" stop-color="#fbbf24" />
                   <stop offset="100%" stop-color="#f97316" />
                 </linearGradient>
-                <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
-                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.3" />
-                </filter>
               </defs>
-              <g filter="url(#softShadow)">
-                <!-- Sleek C in glowing gradient -->
+              <g transform="translate(-2.5, 0)">
                 <path d="M60 34 A22.5 22.5 0 1 0 60 66" stroke="url(#cGrad)" stroke-width="12" stroke-linecap="round" />
-
-                <!-- Glowing Amber Pluses -->
                 <path d="M61 41 H75 M68 34 V48" stroke="url(#plusGrad)" stroke-width="6" stroke-linecap="round" />
                 <path d="M73 57 H87 M80 50 V64" stroke="url(#plusGrad)" stroke-width="6" stroke-linecap="round" />
               </g>
@@ -68,6 +62,7 @@
           </span>
           <div>
             <strong>cpp-learn</strong>
+            <span>C++ 学习路径与代码实验室</span>
           </div>
         </div>
 
@@ -122,7 +117,10 @@
             </div>
             <dialog class="focus-modal focus-dialog" id="focusModal" open role="region" aria-label="代码练习">
               <header class="focus-header">
-                <strong>专注代码</strong>
+                <div>
+                  <strong>专注代码</strong>
+                  <span id="focusLessonTitle"></span>
+                </div>
                 <div class="focus-actions">
                   <button class="soft-button" id="focusRun" type="button">
                     <span class="button-glyph" aria-hidden="true">▶</span>
@@ -142,7 +140,7 @@
                   <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
                   <div class="editor-container">
                     <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
-                    <textarea id="codeEditor" spellcheck="false" wrap="off" aria-label="C++ 代码编辑器" aria-description="Esc 后可用 Tab 移出编辑器。按 Command 或 Control 加 Enter 运行代码。"></textarea>
+                    <textarea id="codeEditor" spellcheck="false" wrap="off" aria-label="C++ 代码编辑器" aria-description="Esc 后可用 Tab 移出编辑器。按 Command 或 Control 加 Enter 运行代码，加 Shift+Enter 提交验证。"></textarea>
                   </div>
                 </div>
                 <div class="focus-io-column">
@@ -153,7 +151,7 @@
                   <div class="focus-console">
                     <div class="focus-console-title">
                       <span>输出</span>
-                      <span id="focusRunMeta" aria-live="polite">等待运行</span>
+                      <span id="focusRunMeta" class="run-meta" aria-live="polite">等待运行</span>
                     </div>
                     <pre id="focusOutput"></pre>
                     <footer class="console-footer focus-console-actions" id="focusOutputActions" hidden>
@@ -198,16 +196,20 @@
             </div>
           </div>
 
-          <div class="submit-row">
-            <button class="submit-button" id="submitTask" type="button">
-              <span class="button-glyph">✓</span>
-              提交验证
-            </button>
-            <button class="next-button" id="nextLesson" type="button" hidden disabled>
-              <span class="button-glyph">→</span>
-              下一章
-            </button>
-            <button class="next-button" id="continueProject" type="button" hidden>继续开发 →</button>
+          <div class="practice-footer">
+            <span class="footer-shortcuts" id="footerShortcuts" aria-hidden="true">⌘+Enter 运行 · ⇧⌘+Enter 提交 · ⌘+/ 注释</span>
+            <button class="link-button reset-chapter" id="resetChapter" type="button" hidden>重置本章</button>
+            <div class="submit-row">
+              <button class="submit-button" id="submitTask" type="button">
+                <span class="button-glyph">✓</span>
+                提交验证
+              </button>
+              <button class="next-button" id="nextLesson" type="button" hidden disabled>
+                <span class="button-glyph">→</span>
+                下一章
+              </button>
+              <button class="next-button" id="continueProject" type="button" hidden>继续开发 →</button>
+            </div>
           </div>
         </section>
       </div>
@@ -217,7 +219,7 @@
       <div class="answer-drawer-header">
         <div>
           <strong>参考实现</strong>
-          <span>当前章节示例答案</span>
+          <span id="answerLessonTitle">当前章节示例答案</span>
         </div>
         <button class="square-button compact" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
           <span class="button-glyph">×</span>

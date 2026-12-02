@@ -1,10 +1,11 @@
 const lessons = Array.isArray(window.CPP_LESSONS) ? window.CPP_LESSONS : [];
 const totalLessons = lessons.length;
 const groupDefinitions = [
-  { title: "语言基础", start: 0, end: 5 },
-  { title: "独立练习", start: 5, end: 10 },
-  { title: "从练习到项目", start: 10, end: 13 },
-  { title: "现代 C++ 进阶", start: 13, end: 16 }
+  { title: "阶段 1 · 语言基础", start: 0, end: 5 },
+  { title: "阶段 2 · 核心语法与练习", start: 5, end: 10 },
+  { title: "阶段 3 · 文件、测试与阶段项目", start: 10, end: 13 },
+  { title: "阶段 4 · 字符串、对象与内存", start: 13, end: 18 },
+  { title: "阶段 5 · 现代 C++ 与结课实战", start: 18, end: 24 }
 ];
 const courseGroups = groupDefinitions
   .map((group) => ({ ...group, lessons: lessons.slice(group.start, group.end) }))
@@ -59,6 +60,9 @@ const continueProject = document.querySelector("#continueProject");
 const runButtons = document.querySelectorAll("#runCode, #focusRun");
 const submitTask = document.querySelector("#submitTask");
 const returnToCode = document.querySelector("#returnToCode");
+const resetChapter = document.querySelector("#resetChapter");
+const focusLessonTitle = document.querySelector("#focusLessonTitle");
+const answerLessonTitle = document.querySelector("#answerLessonTitle");
 const compactLayout = matchMedia("(max-width: 820px)");
 
 const storedProgress = readStoredProgress() ?? emptyProgress("");
@@ -269,6 +273,55 @@ function safeExternalUrl(value) {
   }
 }
 
+function initFocusModality() {
+  const root = document.documentElement;
+  const keyboardKeys = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Escape", "F6"]);
+  document.addEventListener("keydown", (event) => {
+    if (keyboardKeys.has(event.key)) {
+      root.classList.add("is-keyboard-nav");
+    }
+  }, true);
+  document.addEventListener("pointerdown", () => {
+    root.classList.remove("is-keyboard-nav");
+  }, true);
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  const helper = document.createElement("textarea");
+  helper.value = text;
+  helper.setAttribute("readonly", "");
+  helper.style.position = "fixed";
+  helper.style.opacity = "0";
+  document.body.appendChild(helper);
+  helper.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {}
+  helper.remove();
+  return ok;
+}
+
+function attachCopyButtonFeedback(button) {
+  if (!button) return;
+  const prevTimer = Number(button.dataset.copyTimer || 0);
+  if (prevTimer) window.clearTimeout(prevTimer);
+  button.textContent = "已复制";
+  button.classList.add("is-copied");
+  const timer = window.setTimeout(() => {
+    button.textContent = "复制";
+    button.classList.remove("is-copied");
+    delete button.dataset.copyTimer;
+  }, 1600);
+  button.dataset.copyTimer = String(timer);
+}
+
 function renderMarkdown(markdown) {
   const lines = String(markdown || "").split(/\r?\n/);
   const html = [];
@@ -277,6 +330,7 @@ function renderMarkdown(markdown) {
   let orderedList = [];
   let blockquote = [];
   let insideCodeBlock = false;
+  let codeBlockLang = "";
   let codeBlockContent = [];
 
   const flushParagraph = () => {
@@ -320,8 +374,17 @@ function renderMarkdown(markdown) {
     if (insideCodeBlock) {
       if (trimmed.startsWith("```")) {
         insideCodeBlock = false;
-        html.push(`<pre><code>${escapeHtml(codeBlockContent.join("\n"))}</code></pre>`);
+        const codeText = codeBlockContent.join("\n");
+        const isCpp = codeBlockLang === "cpp" || codeBlockLang === "c++";
+        const isCopyable = isCpp || codeBlockLang === "sh" || codeBlockLang === "bash";
+        const renderedCode = isCpp ? highlightCpp(codeText) : escapeHtml(codeText);
+        const preClass = isCpp ? ' class="is-cpp"' : isCopyable ? "" : ' class="is-output"';
+        const preHtml = `<pre${preClass}><code>${renderedCode}</code></pre>`;
+        html.push(isCopyable
+          ? `<div class="code-example"><button class="copy-snippet-btn" type="button" aria-label="复制代码">复制</button>${preHtml}</div>`
+          : preHtml);
         codeBlockContent = [];
+        codeBlockLang = "";
       } else {
         codeBlockContent.push(line);
       }
@@ -331,6 +394,7 @@ function renderMarkdown(markdown) {
     if (trimmed.startsWith("```")) {
       flushAll();
       insideCodeBlock = true;
+      codeBlockLang = trimmed.slice(3).trim().toLowerCase();
       continue;
     }
 
@@ -389,6 +453,8 @@ function renderMarkdown(markdown) {
   return html.join("");
 }
 
+const lockIconSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.8" rx="1.8"/><path d="M5.4 7.2V5.3a2.6 2.6 0 0 1 5.2 0v1.9"/></svg>';
+
 function renderLevels() {
   let lessonNumber = 0;
   levelList.innerHTML = courseGroups
@@ -407,12 +473,12 @@ function renderLevels() {
               const ariaLabel = `${itemIndex + 1}. ${lesson.title}，${statusTitle}`;
 
               return `
-                <button class="level-item ${isCurrent ? "is-active" : ""} ${isCompleted ? "is-completed" : ""} ${isLocked ? "is-locked" : ""}" type="button" data-lesson-index="${itemIndex}" title="${escapeHtml(statusTitle)}" aria-label="${escapeHtml(ariaLabel)}" ${isCurrent ? 'aria-current="step"' : ''} ${isLocked ? 'disabled aria-disabled="true"' : 'aria-disabled="false"'}>
+                <button class="level-item ${isCurrent ? "is-active" : ""} ${isCompleted ? "is-completed" : ""} ${isLocked ? "is-locked" : ""}" type="button" data-lesson-index="${itemIndex}" aria-label="${escapeHtml(ariaLabel)}" ${isCurrent ? 'aria-current="step"' : ''} ${isLocked ? 'disabled aria-disabled="true"' : 'aria-disabled="false"'}>
                   <span class="lesson-index">${String(itemIndex + 1).padStart(2, "0")}</span>
                   <span class="level-copy">
                     <strong>${escapeHtml(lesson.title)}</strong>
-                    <span class="level-subtitle">${escapeHtml(lesson.difficulty)} · ${lesson.estimatedMinutes} 分钟</span>
                   </span>
+                  ${isLocked ? `<span class="lesson-lock" aria-hidden="true">${lockIconSvg}</span>` : ""}
                   <span class="lesson-status">${isCompleted ? "完成" : isLocked ? "锁定" : "解锁"}</span>
                 </button>
               `;
@@ -427,11 +493,20 @@ function renderLevels() {
 function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const sources = lesson.sources?.length ? lesson.sources : defaultSources;
   const [guide, task] = lesson.tutorial.split(/^### 实战挑战\s*$/m);
-  const goals = lesson.goals.map((goal) => `<li>${inlineCode(goal)}</li>`).join("");
+  const goals = lesson.goals.map((goal, idx) => `
+    <div class="stepper-item">
+      <span class="stepper-num">${String(idx + 1).padStart(2, "0")}</span>
+      <span class="stepper-text">${inlineCode(goal)}</span>
+    </div>
+  `).join("");
   const stdin = getTestCases(lesson)[0].stdin;
   const localRun = stdin ? "printf '%s\\n' '" + stdin.replaceAll("'", "'\"'\"'") + "' | ./practice" : "./practice";
 
   lessonArticle.innerHTML = `
+    <div class="lesson-facts">
+      <span class="fact-chapter">第 ${displayIndex + 1} / ${totalLessons} 章</span>
+      <span class="fact-status" id="lessonFactStatus"></span>
+    </div>
     <h1>${displayIndex + 1}. ${escapeHtml(lesson.title)}</h1>
     <section class="lesson-task" aria-labelledby="taskHeading">
       <h2 id="taskHeading">本章任务</h2>
@@ -441,7 +516,7 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
       <summary>提示</summary>
       <p>${inlineCode(lesson.hint || "先保证程序结构完整，再逐步补齐逻辑。")}</p>
     </details>
-    ${displayIndex === totalLessons - 1 ? `
+    ${lesson.id === 13 ? `
       <details class="study-disclosure project-bridge" id="projectBridge" hidden>
         <summary>继续开发成绩统计工具</summary>
         <ol>
@@ -462,11 +537,16 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
       <details class="study-disclosure">
         <summary>在本机运行</summary>
         <p>下载源码，在保存它的目录打开终端。使用支持 C++17 的 <code>clang++</code> 或 <code>g++</code>。</p>
-        <div class="prose"><pre><code>c++ -std=c++17 chapter-${lesson.id}.cpp -o practice\n${escapeHtml(localRun)}</code></pre></div>
+        <div class="prose">
+          <div class="code-example">
+            <button class="copy-snippet-btn" type="button" aria-label="复制运行命令">复制</button>
+            <pre><code>c++ -std=c++17 chapter-${lesson.id}.cpp -o practice\n${escapeHtml(localRun)}</code></pre>
+          </div>
+        </div>
       </details>` : ""}
     <details class="study-disclosure">
       <summary>学习目标与参考资料</summary>
-      <ul>${goals}</ul>
+      <div class="stepper-list">${goals}</div>
       <div class="source-links">${sources.map((source) =>
         `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a>`).join("")}</div>
     </details>
@@ -484,7 +564,10 @@ function updateProjectBridge() {
 function renderAnswerContent(lesson) {
   answerContent.innerHTML = `
     <p>${inlineCode(lesson.hint || "参考下面的写法完成当前章节。")}</p>
-    <pre><code>${escapeHtml(lesson.answerCode || "")}</code></pre>
+    <div class="code-example">
+      <button class="copy-snippet-btn" type="button" aria-label="复制参考答案">复制</button>
+      <pre class="is-cpp"><code>${highlightCpp(lesson.answerCode || "")}</code></pre>
+    </div>
   `;
 }
 
@@ -498,6 +581,11 @@ function renderTestCases(lesson = getCurrentLesson()) {
   caseDock.hidden = testCases.length === 1;
 
   testSummary.textContent = `${passedCount}/${testCases.length} 通过`;
+  const factStatus = document.querySelector("#lessonFactStatus");
+  if (factStatus) {
+    factStatus.textContent = `${passedCount}/${testCases.length} 测试通过`;
+    factStatus.classList.toggle("all-passed", passedCount === testCases.length && testCases.length > 0);
+  }
   testCaseList.innerHTML = testCases
     .map((testCase) => {
       const isSelected = testCase.id === selected.id;
@@ -516,9 +604,9 @@ const cppTokens = [
   ["comment", /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|(?![\s\S]))/],
   ["string", /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/],
   ["preprocessor", /^[ \t]*#[ \t]*\w+(?:[ \t]+[<"][^\r\n>"]*[>"])?/],
-  ["keyword", /\b(?:auto|break|case|catch|class|const|constexpr|const_cast|continue|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|false|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|nullptr|operator|private|protected|public|register|reinterpret_cast|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|throw|true|try|typedef|typeid|typename|union|unsigned|using|virtual|void|volatile|while)\b/],
-  ["type", /\b(?:std::\w+|vector|string|map|unique_ptr|shared_ptr|make_unique|make_shared|cout|cin|endl|atomic|ostream|istream)\b/],
-  ["number", /\b\d+(?:\.\d+)?(?:f|u|ll?|ull)?\b/]
+  ["keyword", /\b(?:auto|bool|break|case|catch|char|class|const|constexpr|const_cast|continue|decltype|default|delete|do|double|dynamic_cast|else|enum|explicit|export|extern|false|final|float|for|friend|goto|if|inline|int|long|mutable|namespace|new|noexcept|nullptr|operator|override|private|protected|public|register|reinterpret_cast|return|short|signed|sizeof|static|static_assert|static_cast|struct|switch|template|this|throw|true|try|typedef|typeid|typename|union|unsigned|using|virtual|void|volatile|while)\b/],
+  ["type", /\b(?:std::\w+|size_t|vector|string|string_view|map|unordered_map|set|pair|optional|nullopt|unique_ptr|shared_ptr|make_unique|make_shared|cout|cin|cerr|endl|getline|ws|fixed|setprecision|boolalpha|ifstream|ofstream|from_chars|errc|atomic|ostream|istream|move|sort|find_if|count_if|remove_if|accumulate|runtime_error|invalid_argument|exception|thread|npos)\b/],
+  ["number", /\b\d+(?:\.\d+)?(?:[fFuUlL]+)?\b/]
 ];
 const cppTokenPattern = new RegExp(cppTokens.map(([, pattern]) => `(${pattern.source})`).join("|"), "gm");
 
@@ -575,12 +663,14 @@ function syncEditorChrome(textarea, lineNode) {
 function syncAnswerDrawerBounds() {
   if (!lessonColumn || !practiceColumn) return;
 
+  const sidebar = document.querySelector("#courseNav");
+  const sidebarRect = sidebar && sidebar.offsetWidth > 0 ? sidebar.getBoundingClientRect() : null;
   const lessonRect = lessonColumn.getBoundingClientRect();
   const practiceRect = practiceColumn.getBoundingClientRect();
-  const gridRect = document.querySelector(".study-grid").getBoundingClientRect();
-  const left = Math.max(12, gridRect.left);
+  const leftEdge = sidebarRect ? Math.min(sidebarRect.left, lessonRect.left) : lessonRect.left;
+  const left = Math.max(8, leftEdge);
   const safeRight = Math.min(lessonRect.right, practiceRect.left - 8);
-  const right = Math.max(12, window.innerWidth - safeRight);
+  const right = Math.max(8, window.innerWidth - safeRight);
 
   document.documentElement.style.setProperty("--answer-drawer-left", `${left}px`);
   document.documentElement.style.setProperty("--answer-drawer-right", `${right}px`);
@@ -643,6 +733,48 @@ function hideNextLessonAction() {
   setNextLessonAction(-1);
 }
 
+function updateChapterResetState(lesson = getCurrentLesson()) {
+  if (!resetChapter) return;
+  resetChapter.hidden = !lesson || codeEditor.value === (lesson.starterCode ?? "");
+}
+
+function updateStdinPlaceholders(testCase) {
+  const placeholder = testCase?.stdin ? "输入标准输入数据 (stdin)..." : "此用例无需输入";
+  stdinInput.placeholder = placeholder;
+  focusStdinInput.placeholder = placeholder;
+}
+
+function formatRunStatus(status, durationMs) {
+  const ms = Number.isFinite(durationMs) && durationMs > 0 ? ` · ${durationMs}ms` : "";
+  switch (status) {
+    case "success":
+      return `运行成功${ms}`;
+    case "compile-error":
+      return `编译错误${ms}`;
+    case "runtime-error":
+      return `运行错误${ms}`;
+    case "timeout":
+      return `运行超时${ms}`;
+    case "learning-preview":
+    case "preview-limited":
+      return "教学预览";
+    case "output-mismatch":
+      return "输出未匹配";
+    case "custom-stdin":
+      return "自定义输入";
+    case "run-error":
+      return "执行失败";
+    case "task-passed":
+      return "验证通过";
+    case "all-tests-passed":
+      return "全部通过";
+    case "tests-need-work":
+      return "待修改";
+    default:
+      return `${status}${ms}`;
+  }
+}
+
 function loadLesson(index) {
   if (!lessons[index] || isLessonLocked(index)) return;
   cancelRun();
@@ -660,11 +792,19 @@ function loadLesson(index) {
   codeEditor.scrollTop = 0;
   codeEditor.scrollLeft = 0;
   stdinInput.value = selected.stdin || "";
+  focusStdinInput.value = stdinInput.value;
+  updateStdinPlaceholders(selected);
   syncEditorChrome(codeEditor, editorLines);
   lessonColumn.scrollTop = 0;
   practiceColumn.scrollTop = 0;
 
+  if (focusLessonTitle) focusLessonTitle.textContent = `第 ${index + 1} 章 · ${lesson.title}`;
+  if (answerLessonTitle) answerLessonTitle.textContent = `第 ${index + 1} 章 · ${lesson.title}`;
+
   renderLevels();
+  if (!catalogToggle.offsetWidth) {
+    levelList.querySelector(".level-item.is-active")?.scrollIntoView({ block: "nearest" });
+  }
   renderLessonContent(lesson, index);
   renderAnswerContent(lesson);
   renderTestCases(lesson);
@@ -676,6 +816,7 @@ function loadLesson(index) {
   hideNextLessonAction();
   syncAnswerDrawerBounds();
   updateResetButtonState();
+  updateChapterResetState(lesson);
 }
 
 function setAnswerDrawer(open) {
@@ -699,10 +840,34 @@ function setTheme(theme) {
     // Keep the selected theme available for this session.
   }
   const meta = document.querySelector("#themeColor");
-  if (meta) meta.content = theme === "dark" ? "#090d16" : "#eaf0f7";
+  if (meta) meta.content = theme === "dark" ? "#111317" : "#ffffff";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
   themeToggle.innerHTML = `<span class="button-glyph">${theme === "dark" ? "☀" : "☾"}</span>`;
+}
+
+function toggleThemeSmoothly(nextTheme) {
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  if (reducedMotion) {
+    setTheme(nextTheme);
+    return;
+  }
+  const root = document.documentElement;
+  if (typeof document.startViewTransition === "function") {
+    root.classList.add("is-theme-switching");
+    const transition = document.startViewTransition(() => {
+      setTheme(nextTheme);
+    });
+    transition.finished.finally(() => {
+      root.classList.remove("is-theme-switching");
+    });
+    return;
+  }
+  root.classList.add("is-theme-fading");
+  setTheme(nextTheme);
+  window.setTimeout(() => {
+    root.classList.remove("is-theme-fading");
+  }, 240);
 }
 
 function normalizeOutput(value) {
@@ -888,7 +1053,7 @@ function setConsoleStatus(status, severity = "") {
   runMeta.textContent = status;
   focusRunMeta.textContent = status;
   runMeta.className = statusClass ? `run-meta ${statusClass}` : "run-meta";
-  focusRunMeta.className = statusClass;
+  focusRunMeta.className = statusClass ? `run-meta ${statusClass}` : "run-meta";
 }
 
 function setPassedTestCases(lesson, testCaseIds) {
@@ -979,7 +1144,7 @@ async function runCode(followOutput = true) {
 
     const preview = result.status === "learning-preview" || result.status === "preview-limited";
     let text = [result.compileOutput, result.stdout, result.stderr].filter(Boolean).join("\n") || "程序运行完成，但没有输出。";
-    let status = `${result.statusDescription || result.status} · ${result.durationMs || 0}ms`;
+    let status = formatRunStatus(result.status || result.statusDescription, result.durationMs);
     let severity = result.status === "success" ? "success" : preview ? "warn" : "error";
 
     if (result.status === "success" && stdin === (selected.stdin || "")) {
@@ -992,13 +1157,13 @@ async function runCode(followOutput = true) {
         const mismatchExplanation = explainOutputMismatch(result.stdout, selected.expectedOutput);
         setPassedTestCases(lesson, [...getPassedIds(lesson)].filter((id) => id !== selected.id));
         text += `\n[输出未匹配预期]\n预期输出:\n${selected.expectedOutput}\n实际输出:\n${formatTerminalBlock(result.stdout, "(空输出)")}\n[排查提示]: ${mismatchExplanation}\n[本章提示]: ${lesson.hint}`;
-        status = "output-mismatch";
+        status = formatRunStatus("output-mismatch");
         severity = "warn";
         setRunFeedback(result, selected);
       }
     } else if (result.status === "success") {
       text += `\n[本次使用自定义输入，未计入测试用例完成]\n测试用例输入:\n${formatTerminalBlock(selected.stdin, "(无标准输入)")}`;
-      status = "custom-stdin";
+      status = formatRunStatus("custom-stdin");
       severity = "warn";
     } else if (!preview) {
       setRunFeedback(result);
@@ -1013,7 +1178,7 @@ async function runCode(followOutput = true) {
     if (activeRun !== run) return null;
     setRunFeedback();
     const message = error instanceof Error ? error.message : String(error);
-    setConsole(`[执行错误]: ${message}`, "run-error", "error");
+    setConsole(`[执行错误]: ${message}`, formatRunStatus("run-error"), "error");
     if (followOutput) revealResult();
     return null;
   } finally {
@@ -1101,11 +1266,11 @@ async function runAllTests(options = {}) {
           setNextLessonAction(lessonIndex + 1);
         }
       }
-      setConsole(lines.join("\n"), options.submitAfter ? "task-passed" : "all-tests-passed", "success");
+      setConsole(lines.join("\n"), formatRunStatus(options.submitAfter ? "task-passed" : "all-tests-passed"), "success");
     } else {
       if (stoppedEarly) lines.push("[已提前停止，请先处理上面的编译或运行错误]");
       if (options.submitAfter) hideNextLessonAction();
-      setConsole(lines.join("\n"), "tests-need-work", "warn");
+      setConsole(lines.join("\n"), formatRunStatus("tests-need-work"), "warn");
     }
     revealResult();
 
@@ -1115,7 +1280,7 @@ async function runAllTests(options = {}) {
     const message = error instanceof Error ? error.message : String(error);
     lines.push(`[执行错误]: ${message}`);
     setPassedTestCases(lesson, passedThisRun);
-    setConsole(lines.join("\n"), "run-error", "error");
+    setConsole(lines.join("\n"), formatRunStatus("run-error"), "error");
     revealResult();
     if (options.submitAfter) hideNextLessonAction();
     return false;
@@ -1178,7 +1343,7 @@ function autoIndentLine(textarea) {
   editRange(textarea, start, end + (closing?.[0].length ?? 0), replacement, start + newline.length);
 }
 
-function bindEditorShortcuts(textarea, runAction) {
+function bindEditorShortcuts(textarea, runAction, submitAction) {
   let tabMovesFocus = false;
   textarea.addEventListener("blur", () => { tabMovesFocus = false; });
   textarea.addEventListener("keydown", (event) => {
@@ -1201,6 +1366,19 @@ function bindEditorShortcuts(textarea, runAction) {
       return;
     }
 
+    if (event.key === "Backspace" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+      const { value, selectionStart: start, selectionEnd: end } = textarea;
+      if (start === end && start > 0) {
+        const before = value.slice(lineStartAt(value, start), start);
+        if (before.length > 0 && /^ +$/.test(before)) {
+          event.preventDefault();
+          const step = ((before.length - 1) % indent.length) + 1;
+          editRange(textarea, start - step, start, "", start - step);
+          return;
+        }
+      }
+    }
+
     if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === "/" || event.code === "Slash")) {
       event.preventDefault();
       toggleCppComments(textarea);
@@ -1209,7 +1387,11 @@ function bindEditorShortcuts(textarea, runAction) {
 
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
-      runAction();
+      if (event.shiftKey && submitAction) {
+        submitAction();
+      } else {
+        runAction();
+      }
       return;
     }
 
@@ -1303,12 +1485,13 @@ function saveEditorChange() {
   if (consoleOutput.textContent) {
     runMeta.textContent = focusRunMeta.textContent = "代码有改动";
     runMeta.className = "run-meta";
-    focusRunMeta.className = "";
+    focusRunMeta.className = "run-meta";
   }
   renderRunFeedback();
   draftStore.update(lesson, editorSource);
   renderDraftFeedback();
   updateResetButtonState();
+  updateChapterResetState(lesson);
   if (getPassedIds(lesson).size > 0) setPassedTestCases(lesson, []);
 }
 
@@ -1321,6 +1504,7 @@ function selectCase(testCase) {
   selectedTestCaseIdByLessonId[getLessonKey(getCurrentLesson())] = testCase.id;
   stdinInput.value = testCase.stdin || "";
   if (isFocusOpen()) focusStdinInput.value = stdinInput.value;
+  updateStdinPlaceholders(testCase);
   renderTestCases();
 }
 
@@ -1353,8 +1537,14 @@ function bindEvents() {
     loadLesson(lessonIndex);
     if (studyGrid.classList.contains("catalog-open")) {
       setCatalog(false);
-      catalogToggle.focus();
+      catalogToggle.focus({ preventScroll: true });
     }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!studyGrid.classList.contains("catalog-open")) return;
+    if (event.target.closest("#courseNav") || event.target.closest("#catalogToggle")) return;
+    setCatalog(false);
   });
 
   testCaseList.addEventListener("click", (event) => {
@@ -1365,7 +1555,7 @@ function bindEvents() {
     if (!testCase) return;
 
     selectCase(testCase);
-    testCaseList.querySelector("[aria-pressed=true]")?.focus();
+    testCaseList.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
   });
 
   document.querySelector("#downloadCode").addEventListener("click", downloadCurrentCode);
@@ -1392,11 +1582,23 @@ function bindEvents() {
     bridge.scrollIntoView({ block: "nearest" });
     bridge.querySelector("summary").focus({ preventScroll: true });
   });
+  function handleSnippetCopy(event) {
+    const button = event.target.closest(".copy-snippet-btn");
+    if (!button) return;
+    const codeEl = button.closest(".code-example")?.querySelector("code");
+    if (!codeEl) return;
+    copyToClipboard(codeEl.textContent || "").then((ok) => {
+      if (ok) attachCopyButtonFeedback(button);
+    });
+  }
+
   lessonArticle.addEventListener("click", (event) => {
+    handleSnippetCopy(event);
     if (event.target.closest("#downloadProject") && !continueProject.hidden) {
       CppProject.download(CppProject.pack(codeEditor.value), "score-stats.zip");
     }
   });
+  answerContent.addEventListener("click", handleSnippetCopy);
 
   runButtons.forEach(button => button.addEventListener("click", () => toggleRun()));
   submitTask.addEventListener("click", () => runAllTests({ submitAfter: true }));
@@ -1417,7 +1619,7 @@ function bindEvents() {
     event.preventDefault();
     setFocusMode(false);
   });
-  bindEditorShortcuts(codeEditor, () => toggleRun(false));
+  bindEditorShortcuts(codeEditor, () => toggleRun(false), () => runAllTests({ submitAfter: true }));
   bindEditorChrome(codeEditor, editorLines);
 
   focusModal.addEventListener("click", (event) => {
@@ -1427,9 +1629,13 @@ function bindEvents() {
         event.clientY < bounds.top || event.clientY > bounds.bottom) setFocusMode(false);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !event.isComposing && !isFocusOpen() && studyGrid.classList.contains("catalog-open")) {
+    if (event.key !== "Escape" || event.isComposing || isFocusOpen()) return;
+    if (studyGrid.classList.contains("catalog-open")) {
       setCatalog(false);
-      catalogToggle.focus();
+      catalogToggle.focus({ preventScroll: true });
+    } else if (answerDrawer.classList.contains("is-open")) {
+      setAnswerDrawer(false);
+      showAnswer.focus({ preventScroll: true });
     }
   });
 
@@ -1438,7 +1644,7 @@ function bindEvents() {
   });
   closeAnswer.addEventListener("click", () => {
     setAnswerDrawer(false);
-    showAnswer.focus();
+    showAnswer.focus({ preventScroll: true });
   });
 
   document.querySelector("#clearConsole").addEventListener("click", () => {
@@ -1449,6 +1655,31 @@ function bindEvents() {
 
   document.querySelector("#clearStdin").addEventListener("click", () => {
     stdinInput.value = "";
+    focusStdinInput.value = "";
+  });
+
+  focusStdinInput.addEventListener("input", () => {
+    stdinInput.value = focusStdinInput.value;
+  });
+
+  resetChapter?.addEventListener("click", () => {
+    const lesson = getCurrentLesson();
+    if (!lesson || resetChapter.hidden) return;
+    if (!window.confirm("恢复本章初始代码？当前修改将被替换。")) return;
+    cancelRun();
+    const starter = lesson.starterCode ?? "";
+    codeEditor.value = starter;
+    editorSource = starter;
+    codeEditor.scrollTop = 0;
+    codeEditor.scrollLeft = 0;
+    syncEditorChrome(codeEditor, editorLines);
+    setRunFeedback();
+    setConsole("", "已恢复初始代码");
+    draftStore.update(lesson, starter);
+    renderDraftFeedback();
+    updateResetButtonState();
+    updateChapterResetState(lesson);
+    if (getPassedIds(lesson).size > 0) setPassedTestCases(lesson, []);
   });
 
   nextLessonButton.addEventListener("click", () => {
@@ -1478,7 +1709,7 @@ function bindEvents() {
 
   themeToggle.addEventListener("click", () => {
     const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    setTheme(currentTheme === "dark" ? "light" : "dark");
+    toggleThemeSmoothly(currentTheme === "dark" ? "light" : "dark");
     syncAnswerDrawerBounds();
   });
 
@@ -1506,9 +1737,18 @@ function bindEvents() {
 }
 
 function boot() {
+  initFocusModality();
   if (totalLessons === 0) {
     lessonArticle.innerHTML = "<h1>课程资源没有加载</h1><p>请确认 course-data.js 已随页面发布。</p>";
     return;
+  }
+
+  const shortcutHint = document.querySelector("#footerShortcuts");
+  if (shortcutHint) {
+    const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    shortcutHint.textContent = isApple
+      ? "⌘+Enter 运行 · ⇧⌘+Enter 提交 · ⌘+/ 注释"
+      : "Ctrl+Enter 运行 · Ctrl+Shift+Enter 提交 · Ctrl+/ 注释";
   }
 
   document.querySelector("#runnerNotice").hidden = usesLocalRunner;

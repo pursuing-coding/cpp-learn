@@ -8,7 +8,7 @@
       name="description"
       content="面向 C++ 入门到进阶学习的浏览器课程实验室，支持代码练习、测试用例和本地/在线运行。"
     />
-    <meta name="theme-color" id="themeColor" content="#ffffff" />
+    <meta name="theme-color" id="themeColor" content="#eaf2fc" />
     <link rel="icon" href="./favicon.svg?v=5" type="image/svg+xml" />
     <script>
       try {
@@ -17,7 +17,7 @@
         const legacy = (shared || theme) ? null : JSON.parse(localStorage.getItem("cpp-learn-state-v1"));
         if ((shared ?? theme ?? legacy?.theme) === "dark") {
           document.documentElement.dataset.theme = "dark";
-          document.getElementById("themeColor").content = "#111317";
+          document.getElementById("themeColor").content = "#070b14";
         }
         if (localStorage.getItem("cpp-learn-rail") === "collapsed") {
           document.documentElement.dataset.rail = "collapsed";
@@ -32,12 +32,12 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="./styles.css?v=224ecfb556e4" />
-    <script src="./course-data.js?v=224ecfb556e4" defer></script>
-    <script src="./project-kit.js?v=224ecfb556e4" defer></script>
-    <script src="./drafts.js?v=224ecfb556e4" defer></script>
-    <script src="./editor-caret.js?v=224ecfb556e4" defer></script>
-    <script src="./app.js?v=224ecfb556e4" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=2fe245bb0798" />
+    <script src="./course-data.js?v=2fe245bb0798" defer></script>
+    <script src="./project-kit.js?v=2fe245bb0798" defer></script>
+    <script src="./drafts.js?v=2fe245bb0798" defer></script>
+    <script src="./editor-caret.js?v=2fe245bb0798" defer></script>
+    <script src="./app.js?v=2fe245bb0798" defer></script>
   </head>
   <body>
     <div class="training-app">

@@ -955,9 +955,9 @@ function syncAnswerDrawerBounds() {
   const lessonRect = lessonColumn.getBoundingClientRect();
   const practiceRect = practiceColumn.getBoundingClientRect();
   const leftEdge = sidebarRect ? Math.min(sidebarRect.left, lessonRect.left) : lessonRect.left;
-  const left = Math.max(8, leftEdge);
-  const safeRight = Math.min(lessonRect.right, practiceRect.left - 8);
-  const right = Math.max(8, window.innerWidth - safeRight);
+  const left = Math.max(10, leftEdge);
+  const safeRight = Math.min(lessonRect.right, practiceRect.left - 10);
+  const right = Math.max(10, window.innerWidth - safeRight);
 
   document.documentElement.style.setProperty("--answer-drawer-left", `${left}px`);
   document.documentElement.style.setProperty("--answer-drawer-right", `${right}px`);
@@ -1259,7 +1259,7 @@ function setTheme(theme) {
     // Keep the selected theme available for this session.
   }
   const meta = document.querySelector("#themeColor");
-  if (meta) meta.content = theme === "dark" ? "#111317" : "#ffffff";
+  if (meta) meta.content = theme === "dark" ? "#070b14" : "#eaf2fc";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
 }

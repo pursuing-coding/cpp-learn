@@ -2662,7 +2662,7 @@ int main() {
     15: {
       hint: "`Task` 构造函数用初始化列表 `: title(std::move(t)), priority(p)`；`weight()` 用 `switch (priority)` 分别返回 `1`、`2`、`3`。",
       addendum: [
-        "| 语法特性 | 传统 C 风格写法 | 现代 C++17 推荐写法 |",
+        "| 语法特性 | 传统 C 风格写法 | 现代 C++ 推荐写法 |",
         "| --- | --- | --- |",
         "| 枚举类型 | `enum Priority { Low };`（污染外层命名） | `enum class Priority { Low };`（强作用域，防隐式转 `int`） |",
         "| 成员初始化 | 在构造函数 `{}` 体里二次赋值 | `: title(std::move(t)), priority(p)` 直接原地构造 |",

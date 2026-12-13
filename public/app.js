@@ -583,7 +583,7 @@ function renderMarkdown(markdown) {
         const isShell = codeBlockLang === "sh" || codeBlockLang === "bash";
         const isCopyable = isCpp || isShell;
         const renderedCode = isCpp ? highlightCpp(codeText) : escapeHtml(codeText);
-        const langLabel = isCpp ? "C++17" : isShell ? "Shell" : "示例";
+        const langLabel = isCpp ? "C++" : isShell ? "Shell" : "示例";
         const preClass = isCpp ? ' class="is-cpp"' : isCopyable ? "" : ' class="is-output"';
         const preHtml = `<pre${preClass}><code>${renderedCode}</code></pre>`;
         html.push(isCopyable
@@ -851,7 +851,7 @@ function renderAnswerContent(lesson) {
     <p>${inlineCode(lesson.hint || "参考下面的写法完成当前章节。")}</p>
     <div class="code-example">
       <div class="code-example-bar">
-        <span class="code-example-lang">C++17 · main.cpp</span>
+        <span class="code-example-lang">C++ · main.cpp</span>
       </div>
       <pre class="is-cpp"><code>${highlightCpp(lesson.answerCode || "")}</code></pre>
     </div>

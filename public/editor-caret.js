@@ -7,6 +7,7 @@ const EditorCaret = (() => {
   function attach(editor, highlight) {
     if (!metrics || typeof ResizeObserver !== "function") return;
     const container = editor.parentElement;
+    const activeLine = container.querySelector("#editorActiveLine");
     const caret = document.createElement("span");
     caret.className = "editor-caret";
     caret.style.height = height + "px";
@@ -21,9 +22,32 @@ const EditorCaret = (() => {
     let font;
     let letter;
 
+    function hideActiveLine() {
+      if (activeLine) activeLine.hidden = true;
+    }
+
     function hide() {
       caret.hidden = true;
       editor.classList.remove("has-compact-caret");
+    }
+
+    function updateActiveLine(style, origin, scaleY) {
+      if (!activeLine) return;
+      if (document.activeElement !== editor || !document.hasFocus()) {
+        hideActiveLine();
+        return;
+      }
+      const lineHeight = parseFloat(style.lineHeight) || 22;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const lineIndex = editor.value.slice(0, editor.selectionStart).split("\n").length - 1;
+      const top = padTop + lineIndex * lineHeight - editor.scrollTop;
+      if (!Number.isFinite(top) || top + lineHeight <= 0 || top >= editor.clientHeight) {
+        hideActiveLine();
+        return;
+      }
+      activeLine.style.top = `${top}px`;
+      activeLine.style.height = `${lineHeight}px`;
+      activeLine.hidden = false;
     }
 
     function positionAt(offset) {
@@ -54,6 +78,8 @@ const EditorCaret = (() => {
     function draw() {
       frame = undefined;
       const { value, selectionStart, selectionEnd, clientWidth, clientHeight } = editor;
+      const style = getComputedStyle(editor);
+      updateActiveLine(style);
       if (document.activeElement !== editor || !document.hasFocus() || composing ||
           selectionStart !== selectionEnd || !finePointer.matches || forcedColors.matches) {
         hide();
@@ -69,7 +95,6 @@ const EditorCaret = (() => {
         return;
       }
 
-      const style = getComputedStyle(editor);
       const currentFont = style.fontSize + " " + style.fontFamily;
       if (font !== currentFont) {
         font = currentFont;
@@ -118,7 +143,10 @@ const EditorCaret = (() => {
     for (const event of ["focus", "input", "keydown", "pointerup", "select", "selectionchange", "scroll"]) {
       editor.addEventListener(event, schedule);
     }
-    editor.addEventListener("blur", hide);
+    editor.addEventListener("blur", () => {
+      hide();
+      hideActiveLine();
+    });
     editor.addEventListener("compositionstart", () => {
       composing = true;
       hide();
@@ -133,10 +161,16 @@ const EditorCaret = (() => {
       schedule();
     });
     window.addEventListener("focus", schedule);
-    window.addEventListener("blur", hide);
+    window.addEventListener("blur", () => {
+      hide();
+      hideActiveLine();
+    });
     finePointer.addEventListener("change", schedule);
     forcedColors.addEventListener("change", schedule);
-    new ResizeObserver(schedule).observe(editor);
+    new ResizeObserver(() => {
+      if (document.documentElement.classList.contains("is-rail-animating")) return;
+      schedule();
+    }).observe(editor);
   }
 
   return { attach };

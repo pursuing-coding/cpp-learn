@@ -2415,4 +2415,431 @@ int main() {
       ]
     }
   ];
+
+  const CPP_ENRICHMENTS = {
+    1: {
+      hint: "把文字放进双引号。`std::cout` 后的 `<<` 可以连续接上文字和换行符 `'\\n'`。",
+      addendum: [
+        "| 代码成分 | 作用说明 | 常见写法 |",
+        "| --- | --- | --- |",
+        "| `#include <iostream>` | 引入标准输入输出流 | 放在文件最顶部，不加分号 |",
+        "| `int main()` | 程序唯一入口函数 | 语句按顺序执行，花括号成对闭合 |",
+        "| `std::cout << ...` | 向标准输出打印内容 | 换行优先用 `'\\n'`，避免频繁刷新缓冲区 |",
+        "",
+        "> [!WARN] 新手避坑",
+        "> - **严格区分大小写与标点：**双引号 `\"\"`、尖括号 `<>` 和末尾分号 `;` 必须用英文半角符号。",
+        "> - **单引号 vs 双引号：**单个字符（如 `'\\n'`）用单引号，字符串（如 `\"Hello\"`）用双引号。"
+      ].join("\n"),
+      think: {
+        question: "在循环中输出几万行日志时，为什么推荐用 `'\\n'` 而不是 `std::endl`？",
+        answer: "`std::endl` 除了换行还会强制刷新输出缓冲区（flush），高频输出时会明显拖慢性能；日常换行用 `'\\n'` 更快，仅在急需立即落盘或调试崩溃前才手动刷新。"
+      }
+    },
+    2: {
+      hint: "输入的顺序与变量一致：`std::cin >> item >> quantity >> price;`。乘法用 `*`，再用 `<<` 拼接输出。",
+      addendum: [
+        "| 常用类型 | 适用场景 | 头文件 / 默认习惯 |",
+        "| --- | --- | --- |",
+        "| `int` / `long long` | 计数、人数 / 大整数金额（分） | 内置类型，声明时随手初始化为 `0` |",
+        "| `double` | 浮点小数（价格、均分、面积） | 与 `int` 混合运算自动提升为 `double` |",
+        "| `std::string` | 变长文本 | 需包含 `#include <string>` |",
+        "| `bool` | 真假标志（`true` / `false`） | 默认打印为 `1` / `0`，`std::boolalpha` 可印英文 |",
+        "",
+        "> [!WARN] 未初始化陷阱",
+        "> C++ 局部内置类型变量（如 `int x;`）不会自动清零，里面是残留垃圾值。养成声明即初始化（如 `int x = 0;`）的习惯。"
+      ].join("\n"),
+      think: {
+        question: "如果用户输入 `tea 3 2.5`，把 `double price` 误声明成 `int price` 会发生什么？",
+        answer: "`std::cin >> price` 读到 `2` 后遇到小数点 `.` 就会停下，`price` 变成 `2`，剩下的 `.5` 会滞留在输入缓冲区里，污染后续读取。"
+      }
+    },
+    3: {
+      hint: "先用 `if (!(std::cin >> score) || score < 0 || score > 100)` 拦截非法输入，再用 `>= 60` 判断临界值。",
+      addendum: [
+        "| 测试输入 | 条件检查结果 | 预期输出 |",
+        "| --- | --- | --- |",
+        "| `abc` / 空输入 | `!(std::cin >> score)` 为真（短路） | `invalid` |",
+        "| `-1` 或 `101` | 超出 `[0, 100]` 闭区间 | `invalid` |",
+        "| `59` / `60` | 边界点对照：`59 < 60`，`60 >= 60` | `fail` / `pass` |",
+        "",
+        "> [!TIP] 卫语句（Guard Clause）风格",
+        "> 先把读取失败与越界情况集中拦截并提前 `return 0;`，主逻辑就不需要多层缩进嵌套，可读性明显更高。"
+      ].join("\n"),
+      think: {
+        question: "把 `score < 0 || !(std::cin >> score)` 写反顺序会有什么问题？",
+        answer: "逻辑或 `||` 从左到右短路求值；如果先比较 `score < 0`，此时还没执行 `std::cin >> score`，比较的是初始值 `0` 而非用户输入。"
+      }
+    },
+    4: {
+      hint: "给总和设初值 `int total = 0;`；手算 `n = 2` 确认 `i <= n` 包含末项，且 `n = 0` 时自然跳过循环。",
+      addendum: [
+        "| 循环风格 | 适用场景 | 示例 |",
+        "| --- | --- | --- |",
+        "| `for (int i = 1; i <= n; ++i)` | 次数或区间明确 | 求 `1..n` 和、按步长累加 |",
+        "| `while (cond)` | 仅知停止条件 | 持续读入直到流结束 `while (std::cin >> x)` |",
+        "| 范围 `for` | 遍历整个容器 | `for (int x : nums)`（下章详解） |",
+        "",
+        "> [!WARN] 差一错误与职责拆分",
+        "> - `i < n` 只算到 `n - 1`，包含 `n` 本身需写 `i <= n`。",
+        "> - 让计算函数 `sumTo` 只负责 `return` 结果，把 `std::cin` / `std::cout` 留在 `main`，函数才容易复用与测试。"
+      ].join("\n"),
+      think: {
+        question: "为什么 C++ 代码习惯写前置自增 `++i` 而不是后置 `i++`？",
+        answer: "对 `int` 两者优化后一样快，但对容器迭代器等复杂对象，`i++` 语义上需要构造一份旧值副本，而 `++i` 直接就地递增无额外开销；养成写 `++i` 的统一习惯更符合 C++ 惯例。"
+      }
+    },
+    5: {
+      hint: "先用循环读入并 `push_back` 到 `std::vector<int>`，再用范围 `for` 统计严格大于 `0` 的元素个数。",
+      addendum: [
+        "| `vector` 常用操作 | 含义 | 注意事项 |",
+        "| --- | --- | --- |",
+        "| `v.push_back(x)` | 尾部追加元素（均摊 O(1)） | 容量不够时自动扩容搬迁 |",
+        "| `v.size()` / `v.empty()` | 元素个数 / 是否为空 | `size()` 返回无符号 `size_t`，判空优先用 `empty()` |",
+        "| `v[i]` vs `v.at(i)` | 下标访问 | `v[i]` 不检查越界；`v.at(i)` 越界抛 `out_of_range` |",
+        "",
+        "> [!WARN] 无符号减法陷阱",
+        "> `v.size()` 是无符号整数 `size_t`。当 `v` 为空时，`v.size() - 1` 不会得到 `-1`，而是下溢成一个极大正数，切忌对空容器做 `i < v.size() - 1`！"
+      ].join("\n"),
+      think: {
+        question: "如果事先已经知道要读入 `n` 个整数，提前调用 `nums.reserve(n)` 和不调用有什么区别？",
+        answer: "两者结果完全相同，但 `reserve(n)` 会一次性预留足够连续内存，避免循环 `push_back` 期间多次扩容与搬迁拷贝，在大数据量下更快（注意 `reserve` 不改变 `size()`）。"
+      }
+    },
+    6: {
+      hint: "用 `long long total = 0;` 按「分」累计金额；每条先判 `quantity <= 0 || cents < 0` 并 `continue` 跳过。",
+      addendum: [
+        "| 校验边界 | 输入示例 | 期望行为 |",
+        "| --- | --- | --- |",
+        "| 正常记录 | `tea 2 350` | 输出 `tea: 700` 并计入 `total` |",
+        "| 赠品（0 元） | `gift 1 0` | 合法！单价 `>= 0` 应输出 `gift: 0` |",
+        "| 无效件数 / 负价 | `pen 0 120` / `x 2 -5` | `continue` 静默跳过，不输出也不累加 |",
+        "| 无合法记录 | `n = 0` 或全部被跳过 | 仅输出 `total: 0` |",
+        "",
+        "> [!TIP] 为什么用整数「分」算钱",
+        "> 二进制浮点 `double` 无法精确表示 `0.1`、`0.2` 等十进制小数，财务与计费系统通常用 `long long` 存储最小货币单位（分），从源头消灭舍入误差。"
+      ].join("\n"),
+      think: {
+        question: "计算单条小计时，如果写 `int sub = quantity * cents;` 而后才加进 `long long total`，会有什么潜在风险？",
+        answer: "右侧两个 `int` 相乘仍先按 32 位 `int` 运算，大额订单可能先发生整数溢出再转成 `long long`；写成 `1LL * quantity * cents` 或直接用 `long long` 变量更安全。"
+      }
+    },
+    7: {
+      hint: "修改元素时参数写 `std::vector<int>&` 且范围 `for` 用 `int& x`；只读求和函数参数写 `const std::vector<int>&`。",
+      addendum: [
+        "| 参数传递方式 | 是否复制实参 | 函数内能否修改外部原值 | 适用场景 |",
+        "| --- | --- | --- | --- |",
+        "| `int x`（按值） | 复制 | 不能 | `int`、`double`、`bool` 等小型内置类型 |",
+        "| `const T& x`（常量引用） | 零拷贝 | 不能（编译器保护） | 只读 `std::string`、`std::vector` 等大对象 |",
+        "| `T& x`（普通引用） | 零拷贝 | 能（直接改原对象） | 需要原地修改容器或通过参数回传结果 |",
+        "",
+        "> [!WARN] 范围 for 漏写 `&`",
+        "> 在 `capScores` 里如果写成 `for (int s : scores)`，修改的只是临时副本，原 `scores` 纹丝不动；必须写成 `for (int& s : scores)`。"
+      ].join("\n"),
+      think: {
+        question: "为什么只读 `int` 参数通常直接按值写 `int limit`，而不是写成 `const int& limit`？",
+        answer: "`int` 本身只有 4 字节，放进寄存器直接传值比经由 8 字节引用指针间接解引用更快；`const&` 的收益主要体现在 `std::string`、`std::vector` 或大结构体上。"
+      }
+    },
+    8: {
+      hint: "`add` 先检查 `score < 0 || score > 100` 直接返回；合法时再同步更新有效条数和总分，查询方法末尾加 `const`。",
+      addendum: [
+        "| 类成员设计 | 修饰写法 | 作用 |",
+        "| --- | --- | --- |",
+        "| 内部状态字段 | `private:` + 默认初始化 `= 0` | 防止外部绕过校验直接篡改总分或条数 |",
+        "| 状态变更接口 | `void add(int score)` | 集中校验并原子更新关联字段，守住不变量 |",
+        "| 只读查询接口 | `int count() const` | 向编译器承诺不修改对象状态，可被 `const` 对象调用 |",
+        "",
+        "> [!TIP] 不变量（Invariant）思维",
+        "> 封装的本质不是“藏起来”，而是确保对象的多个字段永远一致——`ScoreBook` 永远不会出现“条数加了 1 但总分没加”的半损坏状态。"
+      ].join("\n"),
+      think: {
+        question: "如果一个只读方法 `int total() const` 漏写了末尾的 `const`，当有人拿着 `const ScoreBook& book` 调用 `book.total()` 时会发生什么？",
+        answer: "会直接编译失败。编译器只允许在 `const` 引用或 `const` 对象上调用声明为 `const` 的成员函数，因此所有不修改成员状态的查询方法都应标上 `const`。"
+      }
+    },
+    9: {
+      hint: "遍历单词执行 `++counts[word];`（首次遇到会自动创建并从 `0` 递增），再用 `for (const auto& [word, n] : counts)` 输出。",
+      addendum: [
+        "| `std::map` 操作 | 行为说明 | 是否会意外插入新键 |",
+        "| --- | --- | --- |",
+        "| `++counts[w]` | 键不存在时先默认构造 `0` 再自增 | 会（计数累加时刚好省心） |",
+        "| `counts.find(w)` | 返回迭代器，未找到等于 `counts.end()` | 不会（只读查询首选） |",
+        "| `counts.count(w)` | 返回 `0` 或 `1` 判断是否存在 | 不会 |",
+        "",
+        "> [!WARN] 仅查询时慎用 `map[key]`",
+        "> `std::map` 按键自动升序排列（底层红黑树，查找 O(log n)）。但只做只读查询时千万别直接写 `if (counts[w] > 0)`，否则会把不存在的词也悄悄插进表里变成 `0`！"
+      ].join("\n"),
+      think: {
+        question: "在 `for (const auto& [item, cents] : price)` 中，如果把 `const auto&` 写成 `auto`，结果会变吗？性能有什么差异？",
+        answer: "输出结果不变，但每一轮都会把键 `std::string` 和值拷贝一份临时副本；用 `const auto&` 可以零拷贝直接绑定到红黑树节点里的键值对。"
+      }
+    },
+    10: {
+      hint: "先用 `auto it = stock.find(item);` 查当前库存（无则为 `0`），算出 `next = cur + delta`；若 `next < 0` 则 `++rejected`，合法才写回。",
+      addendum: [
+        "| 流水案例 | 当前库存 | 变动后判断 | 结果 |",
+        "| --- | --- | --- | --- |",
+        "| `pen -1`（首次出现） | `0` | `-1 < 0`（非法） | 拒绝并 `++rejected`，不写入脏数据 |",
+        "| `tea +5` 后 `tea -5` | `5` | `0 >= 0`（合法） | 库存归 `0`，最终输出时仅打印 `> 0` 项 |",
+        "| `tea 0` | 不变 | `>= 0`（合法） | 接受但不改变余量，也不算拒绝 |",
+        "",
+        "> [!TIP] 事务先校验、后提交",
+        "> 先算 `next = cur + delta` 再校验，合法才更新 `stock[item] = next`，这样被拒绝的流水既不会留下负库存，也不会往 `map` 塞进多余的 0 项。"
+      ].join("\n"),
+      think: {
+        question: "如果某商品先入库 `5` 又恰好出库 `-5` 回到 `0`，遍历输出时怎么保证不把这件 0 库存商品印出来？",
+        answer: "要么在输出循环里判断 `if (qty > 0)` 再打印，要么在库存归零时直接调用 `stock.erase(item)` 将该键移除；两者都能保证只输出正库存商品。"
+      }
+    },
+    11: {
+      hint: "用 `while (input >> token)` 逐项读取字符串，交给 `parseScore(token, score)` 校验；只要一次失败立刻 `return false;`。",
+      addendum: [
+        "| 流对象 | 父类接口 | 数据来源 |",
+        "| --- | --- | --- |",
+        "| `std::cin` | `std::istream` | 键盘或重定向的标准输入 |",
+        "| `std::ifstream` | `std::istream` | 本地磁盘文件（析构自动关闭） |",
+        "| `std::istringstream` | `std::istream` | 内存字符串（写单元测试最常用） |",
+        "",
+        "> [!TIP] 为什么先读 `std::string` 再用 `std::from_chars`",
+        "> 直接 `input >> score` 遇到 `72abc` 会把 `72` 读走并把 `abc` 留给下一轮；先整段读成 `token` 再确认 `next == end`，就能精准拒掉夹杂字母的脏数据。"
+      ].join("\n"),
+      think: {
+        question: "为什么 `readScores` 接收 `std::istream&` 而不是直接把 `std::cin` 写死在函数里面？",
+        answer: "面向基类流引用编程后，同一份解析代码既能跑控制台、也能直接读本地文件 `std::ifstream`，还能在单元测试里传入 `std::istringstream` 构造任意脏数据。"
+      }
+    },
+    12: {
+      hint: "把 `countPassing` 里的 `> 60` 改成 `>= 60`；在 `reportCheck` 中比较 `countPassing(scores) == expected`，输出 `\"PASS\"` 或 `\"FAIL\"`。",
+      addendum: [
+        "| 边界用例 | 输入成绩 | 为什么必须测 |",
+        "| --- | --- | --- |",
+        "| 刚好及格 | `{ 59, 60 }` | 专抓 `>` vs `>=` 差一错误 |",
+        "| 极端边界 | `{ 0, 100 }` | 确认最低分和满分都被正常统计 |",
+        "| 空集合 | `{}` | 确认空输入返回 `0` 且不崩溃 |",
+        "",
+        "> [!TIP] 好测试的三原则",
+        "> 一条有价值的测试必须在实现有 bug 时**真的会失败**（红→绿），并且预期结果由业务规则独立心算得出，而不是复制被测代码再算一遍。"
+      ].join("\n"),
+      think: {
+        question: "为什么不能在测试里用 `countPassing` 自己的逻辑重新算一遍 `expected`，然后拿来和 `countPassing` 比对？",
+        answer: "如果预期值也用了同一套有 bug 的公式，错误会被互相抵消，测试永远显示 `PASS` 却毫无保护力；预期值必须是人工或独立规则确定的“黄金真值”。"
+      }
+    },
+    13: {
+      hint: "`average` 先判 `scores.empty()` 返回 `0.0`，否则用 `static_cast<double>(total) / scores.size()` 避免整数除法截断；`countPassing` 统计 `>= 60`。",
+      addendum: [
+        "| 边界输入 | 期望输出 | 容易踩的坑 |",
+        "| --- | --- | --- |",
+        "| 空输入 | `0 0.00 0` | 忘记判空导致除以 `0` 输出 `nan` |",
+        "| `59 60 83 84` | `4 71.50 3` | 两个整数相除 `286 / 4` 变成 `71` 而非 `71.50` |",
+        "| `90 72abc` | `invalid` | 仅用 `cin >> int` 会放过前半段数字 |",
+        "",
+        "> [!WARN] C++ 整数除法陷阱",
+        "> `total` 是 `int`（或 `long long`）、`scores.size()` 是 `size_t`，两者直接相除会丢掉全部小数位！务必先 `static_cast<double>(total)` 再做除法。"
+      ].join("\n"),
+      think: {
+        question: "在 `average(const std::vector<int>& scores)` 里，为什么应该用 `static_cast<double>(total)` 而不是 C 风格强转 `(double)total`？",
+        answer: "`static_cast` 语义明确、只允许安全的常规转换且方便在代码库中检索；C 风格强转 `(T)x` 权限过大，甚至会悄悄去掉 `const` 或做危险的指针强转。"
+      }
+    },
+    14: {
+      hint: "先 `if (!(std::cin >> n)) return 0;`，循环内用 `std::getline(std::cin >> std::ws, line)` 读行；`pos = line.find('=')`，若 `pos == std::string::npos || pos == 0` 输出 `invalid`。",
+      addendum: [
+        "| 拆串方法 | 返回值 / 参数含义 | 常见易错点 |",
+        "| --- | --- | --- |",
+        "| `std::getline(in >> std::ws, s)` | 读取整行含空格文本 | `>> std::ws` 吃掉上次 `>> n` 留下的换行符 |",
+        "| `s.find('=')` | 首个匹配下标，找不到为 `npos` | 必须与 `std::string::npos` 比较，别写 `< 0` |",
+        "| `s.substr(pos, len)` | 从 `pos` 起取 `len` 个字符 | 第二参是**长度**而非结束下标；省略则取到末尾 |",
+        "",
+        "> [!WARN] `std::string::npos` 不要存进 `int`",
+        "> `find()` 返回无符号 `size_t`；若截断成 `int` 或写成 `pos >= 0` 来判断是否找到，不仅丧失语义还会埋下类型转换隐患，统一用 `auto pos` 搭配 `!= std::string::npos`。"
+      ].join("\n"),
+      think: {
+        question: "如果某行配置文本本身就是纯空行或需要保留值开头空格，使用 `std::cin >> std::ws` 和在读完 `n` 后只调用一次 `std::cin.ignore(...)` 有什么不同？",
+        answer: "`>> std::ws` 会跳过每行前面所有空白（包括空行与前导空格）；如果业务要求保留空行或前导空格，应在 `std::cin >> n` 后用 `std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n')` 只清掉数字行尾的换行。"
+      }
+    },
+    15: {
+      hint: "`Task` 构造函数用初始化列表 `: title(std::move(t)), priority(p)`；`weight()` 用 `switch (priority)` 分别返回 `1`、`2`、`3`。",
+      addendum: [
+        "| 语法特性 | 传统 C 风格写法 | 现代 C++17 推荐写法 |",
+        "| --- | --- | --- |",
+        "| 枚举类型 | `enum Priority { Low };`（污染外层命名） | `enum class Priority { Low };`（强作用域，防隐式转 `int`） |",
+        "| 成员初始化 | 在构造函数 `{}` 体里二次赋值 | `: title(std::move(t)), priority(p)` 直接原地构造 |",
+        "| 默认访问权限 | `class` 默认 `private` | `struct` 默认 `public`，适合轻量数据模型 |",
+        "",
+        "> [!TIP] 初始化列表的真实顺序",
+        "> 成员初始化永远按**类定义里字段的声明顺序**执行，而不是按构造函数冒号后面的书写顺序；保持两者顺序一致可消除编译器告警与隐蔽 bug。"
+      ].join("\n"),
+      think: {
+        question: "为什么 `Task(std::string t, Priority p) : title(std::move(t)), priority(p) {}` 里按值收 `std::string t` 再 `std::move` 是常见惯用法？",
+        answer: "调用方传临时右值时只触发零拷贝移动，传左值时也只需一次拷贝加一次廉价移动；用一份构造函数就能同时优雅兼容左值和右值实参。"
+      }
+    },
+    16: {
+      hint: "`Rect::area() const override` 返回 `w * h`，`Triangle::area() const override` 返回 `0.5 * b * h`；`addArea` 内写 `total += shape.area();`。",
+      addendum: [
+        "| 多态关键字 | 写在哪里 | 作用说明 |",
+        "| --- | --- | --- |",
+        "| `virtual ~Shape() = default;` | 基类析构函数 | 确保经由基类指针销毁派生对象时完整析构 |",
+        "| `virtual double area() const = 0;` | 基类纯虚函数 | 抽象类不能直接实例化，强制派生类实现 |",
+        "| `override` | 派生类重写方法末尾 | 让编译器核对签名（如漏写 `const` 会立刻报错） |",
+        "",
+        "> [!WARN] 对象切片（Object Slicing）陷阱",
+        "> 多态必须通过**基类引用（`const Shape&`）或智能指针（`std::unique_ptr<Shape>`）**调用；若按值写成 `void addArea(Shape shape)`，派生类特有字段会被直接切掉，多态随之失效。"
+      ].join("\n"),
+      think: {
+        question: "如果基类 `Shape` 忘了给析构函数加 `virtual`，通过 `std::unique_ptr<Shape> p = std::make_unique<Rect>(3, 4);` 释放对象会发生什么？",
+        answer: "销毁 `p` 时只会按静态类型 `Shape` 析构，构成未定义行为（UB），派生类持有的资源（如字符串、缓冲区）可能完全得不到释放；所有多态基类都必须声明虚析构函数。"
+      }
+    },
+    17: {
+      hint: "用 `uniqueTags.insert(tag)` 自动去重排序，`++userCounts[user]` 统计次数；查询目标时用 `auto it = userCounts.find(target)` 避免写入多余 0 项。",
+      addendum: [
+        "| 容器 | 底层结构 | 查找复杂度 | 是否有序 | 典型用途 |",
+        "| --- | --- | --- | --- | --- |",
+        "| `std::map` / `std::set` | 红黑树 | O(log n) | 按键升序 | 需要按字典序/大小顺序遍历结果 |",
+        "| `std::unordered_map` | 哈希表 | 均摊 O(1) | 无序 | 纯计数、高频查表、不关心输出顺序 |",
+        "| `std::unordered_set` | 哈希表 | 均摊 O(1) | 无序 | 快速去重与成员存在性判断 |",
+        "",
+        "> [!TIP] 组合使用各取所长",
+        "> 本题把 `unordered_map`（O(1) 计数）和 `set`（自动去重 + 字典序输出）组合起来，正是真实工程里按访问模式选容器的标准示范。"
+      ].join("\n"),
+      think: {
+        question: "既然 `unordered_map` 均摊查找只要 O(1)，为什么我们不把所有 `std::map` 都无脑换成 `std::unordered_map`？",
+        answer: "`std::map` 天然有序且支持范围查询（`lower_bound`）、性能稳定无哈希退化风险，小数据量下内存占用往往也更紧凑；需要有序遍历或范围检索时选 `map`，只要纯哈希查找才选 `unordered_map`。"
+      }
+    },
+    18: {
+      hint: "遍历用 `for (const int& x : nums) { if (x % 2 == 0) return &x; }`，未找到返回 `nullptr`；绝不能返回按值拷贝循环变量的地址。",
+      addendum: [
+        "| 对比维度 | 引用 `const int&` | 裸指针 `const int*` |",
+        "| --- | --- | --- |",
+        "| 能否为空 | 不能（必须绑定有效对象） | 可以为 `nullptr`（表达“未找到”） |",
+        "| 能否重新指向 | 绑定后不可改指 | 可以随时改指其他地址 |",
+        "| 现代 C++ 角色 | 默认首选的参数/别名方式 | 仅做**非拥有观察者**，不负责 `delete` |",
+        "",
+        "> [!WARN] 悬垂指针（Dangling Pointer）红线",
+        "> - 绝不返回局部变量地址或 `for (int x : nums)` 值拷贝变量的地址 `&x`。",
+        "> - `std::vector` 发生 `push_back` 扩容后，此前指向其元素的裸指针和引用都会立即失效！"
+      ].join("\n"),
+      think: {
+        question: "为什么 C++11 起要用 `nullptr` 而不是旧代码里的 `NULL` 或 `0` 表示空指针？",
+        answer: "`NULL` 在 C++ 中通常展开成整数 `0`，在函数重载 `f(int)` 与 `f(int*)` 间容易误匹配到整数版；`nullptr` 具有独立的 `std::nullptr_t` 类型，绝不会与整数混淆。"
+      }
+    },
+    19: {
+      hint: "循环 `while (std::cin >> x)` 中每次 `auto current = std::make_unique<int>(x);`，累加 `*current`，若 `!best || *current > *best` 则 `best = std::move(current);`。",
+      addendum: [
+        "| 智能指针 | 所有权模型 | 能否拷贝 | 典型用途 |",
+        "| --- | --- | --- | --- |",
+        "| `std::unique_ptr<T>` | 独占所有权（零额外开销） | 不能，只能 `std::move` | 90% 堆对象默认首选、多态对象工厂 |",
+        "| `std::shared_ptr<T>` | 引用计数共享所有权 | 可以（原子增减计数） | 多个独立模块真正共享同一对象生命周期 |",
+        "| `std::weak_ptr<T>` | 弱观察引用 | 可以（不增加计数） | 打破 `shared_ptr` 循环引用防内存泄漏 |",
+        "",
+        "> [!TIP] 为什么首选 `std::make_unique` 而非手写 `new`",
+        "> `std::make_unique<T>(...)` 既让代码里彻底看不到裸 `new` / `delete`，也能避免函数参数求值顺序引发的异常安全泄漏。"
+      ].join("\n"),
+      think: {
+        question: "执行 `best = std::move(current);` 之后，原来 `best` 指向的旧内存会泄漏吗？`current` 会变成什么？",
+        answer: "完全不会泄漏：`unique_ptr` 的移动赋值运算符会自动释放 `best` 原先拥有的旧对象，再接管 `current` 的内存；同时 `current` 自动置为 `nullptr`。"
+      }
+    },
+    20: {
+      hint: "写出 `template <typename T> T clampValue(const T& val, const T& low, const T& high)`，按 `< low`、`> high`、其余三支返回，并用 `int` 和 `double` 各调用一次。",
+      addendum: [
+        "| 机制对比 | 函数重载 | 函数模板 `template <typename T>` |",
+        "| --- | --- | --- |",
+        "| 代码复用 | 每种类型手写一份 | 只写一份通用逻辑，编译期按需实例化 |",
+        "| 类型推导 | 支持一定隐式转换 | 同一个 `T` 要求各实参类型严格一致 |",
+        "| 运行期开销 | 零开销 | 零开销（生成的代码与手写完全等价） |",
+        "",
+        "> [!WARN] 模板实参类型不一致",
+        "> 直接调用 `clampValue(5, 0.0, 10.0)` 会编译失败——编译器无法决定 `T` 究竟是 `int` 还是 `double`。此时应统一实参类型或显式指定 `clampValue<double>(5, 0.0, 10.0)`。"
+      ].join("\n"),
+      think: {
+        question: "为什么 `clampValue` 内部优先只使用 `<` 比较（`val < low`、`high < val`）而不是混用 `<=`、`>`？",
+        answer: "STL 泛型算法（如 `std::sort`、`std::clamp`）约定仅依赖 `<`（严格弱序），这样自定义结构体只要重载了 `operator<`，就能无缝接入所有泛型算法。"
+      }
+    },
+    21: {
+      hint: "`safeDivide` 判断 `if (b == 0.0) return std::nullopt;` 否则返回 `a / b`；调用处写 `if (auto q = safeDivide(a, b))` 再用 `*q` 取值。",
+      addendum: [
+        "| 错误处理手段 | 适用场景 | 优点与注意 |",
+        "| --- | --- | --- |",
+        "| `std::optional<T>` | “可能查不到 / 无结果”的常规分支 | 零堆分配，类型系统强制调用方判空 |",
+        "| `try / catch` 异常 | 罕见致命错误、需跨多层调用栈上报 | 正常路径几乎零开销，但别拿异常当普通 `if` 用 |",
+        "| `.value_or(def)` | 无值时直接回退默认值 | 一行写法简洁安全，无需手写 `if / else` |",
+        "",
+        "> [!WARN] 勿对空的 `std::optional` 直接解引用",
+        "> 对空 `optional` 执行 `*opt` 是未定义行为（UB）；务必先 `if (opt)` 判空，或用 `opt.value()`（空时抛 `std::bad_optional_access`）/ `opt.value_or(fallback)`。"
+      ].join("\n"),
+      think: {
+        question: "当需要不仅表达“失败了”，还要把“具体失败原因（错误码或错误信息）”一起返回给调用方时，光用 `std::optional<T>` 够吗？现代 C++ 有什么进化方案？",
+        answer: "`std::optional<T>` 只能表达有值或空，无法携带错误详情；C++23 引入了 `std::expected<T, E>`，能在不抛异常的前提下同时在类型里承载成功值 `T` 或错误原因 `E`。"
+      }
+    },
+    22: {
+      hint: "用 `[k](int x) { return x >= k; }` 配 `std::count_if`；`std::accumulate` 第三参传 `0LL` 防溢出；`std::sort` 传 `[](int a, int b) { return a > b; }` 降序。",
+      addendum: [
+        "| Lambda 捕获写法 | 含义 | 风险提示 |",
+        "| --- | --- | --- |",
+        "| `[]` | 不捕获任何外部局部变量 | 最纯净，甚至可退化为普通函数指针 |",
+        "| `[k]` / `[=]` | 按值拷贝捕获（内部默认只读） | 安全无生命周期风险，小变量首选 |",
+        "| `[&total]` / `[&]` | 按引用捕获外部变量 | 若 Lambda 离开当前作用域后才执行，会造成悬垂引用 |",
+        "",
+        "> [!WARN] `std::sort` 比较器严禁写 `>=` 或 `<=`",
+        "> 比较函数必须满足**严格弱序**：两数相等时必须返回 `false`（写 `a > b` 而非 `a >= b`），否则在有重复元素时可能触发越界崩溃！"
+      ].join("\n"),
+      think: {
+        question: "为什么 `std::accumulate(v.begin(), v.end(), 0)` 在大数组求和时会悄悄溢出，仅仅把 `0` 改成 `0LL` 就能解决？",
+        answer: "`std::accumulate` 的返回类型和内部累加器类型完全由第三个初始值参数推导：`0` 推导出 32 位 `int`，而 `0LL` 推导出 64 位 `long long`。"
+      }
+    },
+    23: {
+      hint: "`takeNote` 内写 `inbox.push_back(std::move(note));`，`main` 中把组装好的笔记用 `takeNote(inbox, std::move(note));` 移入容器。",
+      addendum: [
+        "| 语义对比 | 拷贝 `inbox.push_back(note)` | 移动 `inbox.push_back(std::move(note))` |",
+        "| --- | --- | --- |",
+        "| `vector` 堆内存 | 重新申请并逐个复制全部元素 O(n) | 直接转交底层指针与长度 O(1) |",
+        "| 原对象 `note` 状态 | 内容完好无损 | 处于“有效但未指定状态”（可重置或析构） |",
+        "| 零法则（Rule of Zero） | 组合标准库类型时自动正确 | 无需手写析构、拷贝或移动函数 |",
+        "",
+        "> [!WARN] 被 `std::move` 后的对象不要再读取原值",
+        "> `std::move` 本身**不做任何字节搬运**，它只是把左值强转为右值引用，让接收方选择移动构造。移走后除非重新赋值或清空，否则不要再假设 `note.tags` 里还有旧数据。"
+      ].join("\n"),
+      think: {
+        question: "如果把函数参数写成 `const Note&& note`，调用 `std::move(note)` 还能真正触发移动构造吗？",
+        answer: "不能！移动构造需要修改源对象的内部指针并将其置空，无法绑定到 `const` 对象，结果会静默退化成昂贵的深拷贝。右值引用参数不要加 `const`。"
+      }
+    },
+    24: {
+      hint: "`findById` 用 `std::find_if` 返回指针；`add` 先查重再 `push_back`；`complete` 找到则改 `done = true`；`summary` 用 `std::count_if` 计数并对待办 `std::sort`（`priority` 降序、`id` 升序）。",
+      addendum: [
+        "| 结课后现代 C++ 进阶路线 | 代表特性（C++20 / C++23） | 解决什么工程问题 |",
+        "| --- | --- | --- |",
+        "| `std::ranges` 管道 | `views::filter` / `ranges::sort(v)` | 免手写 `begin()/end()`，组合查询更清晰 |",
+        "| `std::span<T>` | 轻量连续内存视图 | 统一接收数组与 `vector`，零拷贝切片 |",
+        "| `concepts` 约束 | `template <std::integral T>` | 让模板报错从百行天书变成一行精准提示 |",
+        "| `std::expected<T, E>` | 携带错误详情的返回值 | 无异常开销的显式错误处理 |",
+        "",
+        "> [!TIP] 排序双关键字写法",
+        "> 同优先级按 `id` 升序、不同优先级按 `priority` 降序，用 `if (a.priority != b.priority) return a.priority > b.priority; return a.id < b.id;` 清晰满足严格弱序。"
+      ].join("\n"),
+      think: {
+        question: "在 `TaskBoard` 中，为什么私有辅助方法 `findById` 返回内部裸指针 `Task*`，而对外公开的 `find(int id) const` 却返回 `std::optional<Task>` 值副本？",
+        answer: "外部拿到指向 `vector` 内部元素的裸指针非常危险——一旦后续再调用 `board.add(...)` 触发 `vector` 扩容，外部指针就会立刻悬垂；对外返回 `std::optional<Task>` 副本彻底隔离了内部内存生命周期。"
+      }
+    }
+  };
+
+  window.CPP_LESSONS.forEach((lesson) => {
+    const patch = CPP_ENRICHMENTS[lesson.id];
+    if (!patch) return;
+    if (patch.hint) lesson.hint = patch.hint;
+    if (patch.addendum && /^### 实战挑战\s*$/m.test(lesson.tutorial)) {
+      lesson.tutorial = lesson.tutorial.replace(/\n(?=### 实战挑战\s*$)/m, `\n\n${patch.addendum}\n\n`);
+    }
+    if (patch.think) lesson.think = patch.think;
+  });
 })();

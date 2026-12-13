@@ -59,18 +59,15 @@ suite(test => {
     await check(() => page.locator("#nextLesson").visible(), true);
     await check(() => page.locator("#nextLesson").enabled(), true);
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
-      await dialog.dismiss();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#confirmModal").visible(), true);
+    await page.locator("#btnCancelConfirm").click();
+    await check(() => page.locator("#confirmModal").visible(), false);
     await check(() => page.locator("#progressText").text(), "1/24 章");
 
-    page.confirm( async (dialog) => {
-      assert.deepEqual(await dialog.getText(), "确认重置学习进度？");
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#confirmModal").visible(), true);
+    await page.locator("#btnConfirmAction").click();
     await check(() => page.locator("#progressText").text(), "0/24 章");
     await check(() => page.locator(".level-item:disabled").count(), 23);
     await check(() => page.locator("#resetProgress").enabled(), false);
@@ -156,10 +153,9 @@ suite(test => {
     await check(() => page.locator("#stdinInput").value(), "");
     assert.equal(await page.evaluate(() => localStorage.getItem("cpp-learn-stdin-v2")), null);
 
-    page.confirm( async (dialog) => {
-      await dialog.accept();
-    });
     await page.locator("#resetProgress").click();
+    await check(() => page.locator("#confirmModal").visible(), true);
+    await page.locator("#btnConfirmAction").click();
 
     await check(() => page.locator("#codeEditor").value(), /TODO: 输出 Hello, C\+\+ World!/);
     await check(() => page.locator("#resetProgress").enabled(), false);
@@ -407,8 +403,8 @@ suite(test => {
       await check(() => typeof reply, "function");
       const didReset = await page.evaluate(() => {
         const other = document.querySelector("#resetTab").contentWindow;
-        other.confirm = () => true;
         other.document.querySelector("#resetProgress").click();
+        other.document.querySelector("#btnConfirmAction").click();
         return Boolean(other.localStorage.getItem("cpp-learn-reset-v3"));
       });
       assert.equal(didReset, true);

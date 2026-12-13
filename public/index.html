@@ -9,7 +9,7 @@
       content="面向 C++ 入门到进阶学习的浏览器课程实验室，支持代码练习、测试用例和本地/在线运行。"
     />
     <meta name="theme-color" id="themeColor" content="#ffffff" />
-    <link rel="icon" href="./favicon.svg?v=4" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.svg?v=5" type="image/svg+xml" />
     <script>
       try {
         const shared = localStorage.getItem("pursuing-coding.theme");
@@ -18,6 +18,9 @@
         if ((shared ?? theme ?? legacy?.theme) === "dark") {
           document.documentElement.dataset.theme = "dark";
           document.getElementById("themeColor").content = "#111317";
+        }
+        if (localStorage.getItem("cpp-learn-rail") === "collapsed") {
+          document.documentElement.dataset.rail = "collapsed";
         }
       } catch {}
     </script>
@@ -29,41 +32,52 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="./styles.css?v=63f691c28665" />
-    <script src="./course-data.js?v=63f691c28665" defer></script>
-    <script src="./project-kit.js?v=63f691c28665" defer></script>
-    <script src="./drafts.js?v=63f691c28665" defer></script>
-    <script src="./editor-caret.js?v=63f691c28665" defer></script>
-    <script src="./app.js?v=63f691c28665" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=69b0d2fc6371" />
+    <script src="./course-data.js?v=69b0d2fc6371" defer></script>
+    <script src="./project-kit.js?v=69b0d2fc6371" defer></script>
+    <script src="./drafts.js?v=69b0d2fc6371" defer></script>
+    <script src="./editor-caret.js?v=69b0d2fc6371" defer></script>
+    <script src="./app.js?v=69b0d2fc6371" defer></script>
   </head>
   <body>
     <div class="training-app">
       <header class="app-header">
-        <div class="brand">
-          <span class="brand-badge" aria-hidden="true">
-            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="cGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#2dd4bf" />
-                  <stop offset="50%" stop-color="#06b6d4" />
-                  <stop offset="100%" stop-color="#3b82f6" />
-                </linearGradient>
-                <linearGradient id="plusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#fbbf24" />
-                  <stop offset="100%" stop-color="#f97316" />
-                </linearGradient>
-              </defs>
-              <g transform="translate(-2.5, 0)">
-                <path d="M60 34 A22.5 22.5 0 1 0 60 66" stroke="url(#cGrad)" stroke-width="12" stroke-linecap="round" />
-                <path d="M61 41 H75 M68 34 V48" stroke="url(#plusGrad)" stroke-width="6" stroke-linecap="round" />
-                <path d="M73 57 H87 M80 50 V64" stroke="url(#plusGrad)" stroke-width="6" stroke-linecap="round" />
-              </g>
+        <div class="header-left">
+          <button class="square-button rail-toggle" id="railToggle" type="button" aria-label="收起课程目录" aria-expanded="true" title="收起课程目录">
+            <svg class="rail-icon rail-icon-collapse" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 5v14"/>
+              <path d="M19 12H10"/>
+              <path d="M13.5 8.5 10 12l3.5 3.5"/>
             </svg>
-          </span>
-          <div>
-            <strong>cpp-learn</strong>
-            <span>C++ 学习路径与代码实验室</span>
+            <svg class="rail-icon rail-icon-expand" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7h7.5M4 12h9M4 17h6.5"/>
+              <path d="M16 8.5 19.5 12 16 15.5"/>
+            </svg>
+          </button>
+          <div class="brand">
+            <span class="brand-badge" aria-hidden="true">
+              <svg class="brand-glyph" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="cppLogoInk" x1="0" y1="0" x2="0.15" y2="1">
+                    <stop offset="0%" stop-color="var(--logo-ink-1)" />
+                    <stop offset="100%" stop-color="var(--logo-ink-2)" />
+                  </linearGradient>
+                  <linearGradient id="cppLogoPlus" x1="0" y1="0" x2="0.2" y2="1">
+                    <stop offset="0%" stop-color="var(--logo-plus-1)" />
+                    <stop offset="100%" stop-color="var(--logo-plus-2)" />
+                  </linearGradient>
+                </defs>
+                <path d="M31.1 26.4H24.9C24.1 24.7 22.7 23.8 20.7 23.8C16.5 23.8 13.8 27.1 13.8 32C13.8 36.9 16.5 40.2 20.7 40.2C22.7 40.2 24.1 39.3 24.9 37.6H31.1C30.0 42.5 26.3 45.5 20.7 45.5C13.0 45.5 7.6 39.8 7.6 32C7.6 24.2 13.0 18.5 20.7 18.5C26.3 18.5 30.0 21.5 31.1 26.4Z" fill="url(#cppLogoInk)" />
+                <path d="M37.1 26.6H40.1V30.5H44.0V33.5H40.1V37.4H37.1V33.5H33.2V30.5H37.1V26.6ZM49.7 26.6H52.7V30.5H56.6V33.5H52.7V37.4H49.7V33.5H45.8V30.5H49.7V26.6Z" fill="url(#cppLogoPlus)" />
+              </svg>
+            </span>
+            <div>
+              <strong>cpp-learn</strong>
+              <span>C++ 学习路径与代码实验室</span>
+            </div>
           </div>
+          <span class="header-divider" aria-hidden="true"></span>
+          <a class="back-hall-link" id="backHall" href="../">返回大厅</a>
         </div>
 
         <div class="progress-hub" aria-label="学习进度">
@@ -73,12 +87,20 @@
         </div>
 
         <div class="header-actions">
-          <button class="soft-button catalog-toggle" id="catalogToggle" type="button" aria-controls="courseNav" aria-expanded="false">目录</button>
+          <button class="soft-button catalog-toggle" id="catalogToggle" type="button" aria-controls="courseNav" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+            <span>目录</span>
+          </button>
+          <button class="cheatsheet-trigger" id="btnCheatsheet" type="button" aria-label="打开 C++17 语法速查" title="C++17 语法速查">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="cheatsheet-label">速查</span>
+          </button>
           <button class="square-button" id="themeToggle" type="button" aria-label="切换日夜模式" title="切换日夜模式">
-            <span class="button-glyph">☾</span>
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
           <button class="square-button" id="resetProgress" type="button" aria-label="重置学习进度" title="重置学习进度">
-            <span class="button-glyph">↻</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
       </header>
@@ -96,19 +118,26 @@
           <div class="editor-panel">
             <div>
               <div class="panel-toolbar">
-                <span><b class="tool-mark">{ }</b> C++ 编辑器 <em>main.cpp</em></span>
+                <span>
+                  <svg class="toolbar-code-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+                  <b class="tool-mark">{ }</b> C++ 编辑器 <em>main.cpp</em>
+                </span>
                 <div>
                   <button class="soft-button" id="focusCode" type="button" aria-controls="focusModal" aria-expanded="false">
-                    <span class="button-glyph">↗</span>
-                    专注代码
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                    <span>专注代码</span>
                   </button>
                   <button class="soft-button" id="showAnswer" type="button">
-                    <span class="button-glyph">?</span>
-                    查看答案
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    <span>查看答案</span>
                   </button>
-                  <button class="soft-button" id="downloadCode" type="button" title="下载当前 .cpp 源码" aria-label="下载当前源码">下载</button>
-                  <button class="run-button" id="runCode" type="button">
-                    <span class="button-glyph" aria-hidden="true">▶</span>
+                  <button class="soft-button" id="downloadCode" type="button" title="下载当前 .cpp 源码" aria-label="下载当前源码">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg>
+                    <span>下载</span>
+                  </button>
+                  <button class="run-button" id="runCode" type="button" data-running="false">
+                    <svg class="icon-play" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,3 20,12 6,21"/></svg>
+                    <svg class="icon-stop" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>
                     <span data-run-label>运行代码</span>
                   </button>
                 </div>
@@ -122,12 +151,13 @@
                   <span id="focusLessonTitle"></span>
                 </div>
                 <div class="focus-actions">
-                  <button class="soft-button" id="focusRun" type="button">
-                    <span class="button-glyph" aria-hidden="true">▶</span>
+                  <button class="soft-button" id="focusRun" type="button" data-running="false">
+                    <svg class="icon-play" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,3 20,12 6,21"/></svg>
+                    <svg class="icon-stop" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>
                     <span data-run-label>运行</span>
                   </button>
-                  <button class="square-button compact" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭">
-                    <span class="button-glyph" aria-hidden="true">×</span>
+                  <button class="close-circle-btn" id="closeFocus" type="button" aria-label="关闭专注模式" title="关闭">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>
                   </button>
                 </div>
               </header>
@@ -139,6 +169,7 @@
                 <div class="code-surface" id="codeSurface">
                   <pre class="editor-lines" id="editorLines" aria-hidden="true">1</pre>
                   <div class="editor-container">
+                    <div class="editor-active-line" id="editorActiveLine" aria-hidden="true" hidden></div>
                     <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
                     <textarea id="codeEditor" spellcheck="false" wrap="off" aria-label="C++ 代码编辑器" aria-description="Esc 后可用 Tab 移出编辑器。按 Command 或 Control 加 Enter 运行代码，加 Shift+Enter 提交验证。"></textarea>
                   </div>
@@ -176,7 +207,6 @@
                   <span id="testSummary">0/0 通过</span>
                 </div>
                 <div id="testCaseList" class="test-case-list"></div>
-
               </div>
               <textarea id="stdinInput" spellcheck="false" wrap="soft" aria-label="标准输入"></textarea>
             </div>
@@ -201,14 +231,17 @@
             <button class="link-button reset-chapter" id="resetChapter" type="button" hidden>重置本章</button>
             <div class="submit-row">
               <button class="submit-button" id="submitTask" type="button">
-                <span class="button-glyph">✓</span>
-                提交验证
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>提交验证</span>
               </button>
               <button class="next-button" id="nextLesson" type="button" hidden disabled>
-                <span class="button-glyph">→</span>
-                下一章
+                <span>下一章</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
               </button>
-              <button class="next-button" id="continueProject" type="button" hidden>继续开发 →</button>
+              <button class="next-button" id="continueProject" type="button" hidden>
+                <span>继续开发</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </button>
             </div>
           </div>
         </section>
@@ -217,18 +250,75 @@
 
     <aside class="answer-drawer" id="answerDrawer" aria-hidden="true" inert>
       <div class="answer-drawer-header">
-        <div>
+        <div class="answer-title-group">
           <strong>参考实现</strong>
           <span id="answerLessonTitle">当前章节示例答案</span>
         </div>
-        <button class="square-button compact" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
-          <span class="button-glyph">×</span>
-        </button>
+        <div class="answer-header-actions">
+          <button class="answer-pill-btn" id="copyAnswerBtn" type="button">复制代码</button>
+          <button class="answer-pill-btn is-primary" id="applyAnswerBtn" type="button">填入编辑器</button>
+          <button class="close-circle-btn" id="closeAnswer" type="button" aria-label="隐藏答案" title="隐藏答案">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
       <div class="answer-drawer-body">
         <div id="answerContent"></div>
       </div>
     </aside>
 
+    <div class="sheet-backdrop" id="cheatsheetModal" hidden aria-hidden="true">
+      <div class="sheet-card sheet-cheatsheet" role="dialog" aria-modal="true" aria-labelledby="cheatsheetTitle">
+        <header class="sheet-header sheet-cheatsheet-header">
+          <div class="sheet-header-row">
+            <div class="sheet-title-wrap">
+              <span class="sheet-icon is-brand-glass" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+              </span>
+              <div class="sheet-title-stack">
+                <strong id="cheatsheetTitle">C++17 语法速查</strong>
+                <span class="sheet-subtitle">核心语法 · 头文件速记 · 现代 C++ 常用片段</span>
+              </div>
+            </div>
+            <button class="close-circle-btn" id="btnCloseCheatsheet" type="button" aria-label="关闭速查表" title="关闭">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="cheatsheet-tabs" id="cheatsheetTabs" role="tablist" aria-label="语法分类">
+            <button class="cheat-tab is-active" type="button" role="tab" aria-selected="true" data-cat="all">全部 <span class="cheat-tab-count">10</span></button>
+            <button class="cheat-tab" type="button" role="tab" aria-selected="false" data-cat="basics">语言基础</button>
+            <button class="cheat-tab" type="button" role="tab" aria-selected="false" data-cat="containers">容器与字符串</button>
+            <button class="cheat-tab" type="button" role="tab" aria-selected="false" data-cat="oop">类与多态</button>
+            <button class="cheat-tab" type="button" role="tab" aria-selected="false" data-cat="modern">现代 C++</button>
+          </div>
+        </header>
+        <div class="sheet-body sheet-cheatsheet-body" id="cheatsheetBody">
+          <div class="cheatsheet-grid" id="cheatsheetGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="confirmModal" hidden aria-hidden="true">
+      <div class="sheet-card sheet-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalDesc">
+        <header class="sheet-header">
+          <div class="sheet-title-wrap">
+            <span class="sheet-icon is-danger" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            </span>
+            <strong id="confirmModalTitle">确认操作</strong>
+          </div>
+          <button class="close-circle-btn" id="btnCloseConfirm" type="button" aria-label="关闭" title="关闭">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </header>
+        <div class="confirm-body">
+          <p id="confirmModalDesc"></p>
+        </div>
+        <div class="confirm-actions">
+          <button class="sheet-btn sheet-btn-ghost" id="btnCancelConfirm" type="button">取消</button>
+          <button class="sheet-btn sheet-btn-danger" id="btnConfirmAction" type="button">确认</button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

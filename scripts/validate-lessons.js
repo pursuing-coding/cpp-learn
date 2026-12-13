@@ -50,6 +50,7 @@ if (lessons.length !== 24) {
 }
 
 const seenIds = new Set();
+const seenThinkQuestions = new Set();
 let totalTestCases = 0;
 
 lessons.forEach((lesson, index) => {
@@ -78,6 +79,20 @@ lessons.forEach((lesson, index) => {
   if (lesson.tutorial.match(/^### 实战挑战\s*$/gm)?.length !== 1) {
     throw new Error(`Lesson ${lesson.id} must have one task for the practice panel.`);
   }
+  const [guidePart] = lesson.tutorial.split(/^### 实战挑战\s*$/m);
+  if (!/^\|.+\|$/m.test(guidePart)) {
+    throw new Error(`Lesson ${lesson.id} guide should include a structured markdown table.`);
+  }
+  if (!/^>\s*\[!(?:WARN|TIP)\]/m.test(guidePart)) {
+    throw new Error(`Lesson ${lesson.id} guide should include a callout box.`);
+  }
+  if (!lesson.think || !String(lesson.think.question || "").trim() || !String(lesson.think.answer || "").trim()) {
+    throw new Error(`Lesson ${lesson.id} should include a non-empty think-first prompt.`);
+  }
+  if (seenThinkQuestions.has(lesson.think.question)) {
+    throw new Error(`Lesson ${lesson.id} has duplicate think prompt.`);
+  }
+  seenThinkQuestions.add(lesson.think.question);
   if (!String(lesson.starterCode || "").includes("int main")) {
     throw new Error(`Lesson ${lesson.id} starterCode must include int main.`);
   }

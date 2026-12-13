@@ -14,6 +14,7 @@ const courseGroups = groupDefinitions
 const progressStorageKey = "cpp-learn-progress-v2";
 const resetStorageKey = "cpp-learn-reset-v3";
 const themeStorageKey = "cpp-learn-theme";
+const railStorageKey = "cpp-learn-rail";
 const lastLessonStorageKey = "cpp-learn-last-lesson";
 const legacyStateStorageKey = "cpp-learn-state-v1";
 const judge0Endpoint = "https://ce.judge0.com/submissions";
@@ -63,7 +64,178 @@ const returnToCode = document.querySelector("#returnToCode");
 const resetChapter = document.querySelector("#resetChapter");
 const focusLessonTitle = document.querySelector("#focusLessonTitle");
 const answerLessonTitle = document.querySelector("#answerLessonTitle");
+const railToggle = document.querySelector("#railToggle");
+const backHall = document.querySelector("#backHall");
+const btnCheatsheet = document.querySelector("#btnCheatsheet");
+const cheatsheetModal = document.querySelector("#cheatsheetModal");
+const cheatsheetTabs = document.querySelector("#cheatsheetTabs");
+const cheatsheetBody = document.querySelector("#cheatsheetBody");
+const cheatsheetGrid = document.querySelector("#cheatsheetGrid");
+const btnCloseCheatsheet = document.querySelector("#btnCloseCheatsheet");
+const confirmModal = document.querySelector("#confirmModal");
+const confirmModalTitle = document.querySelector("#confirmModalTitle");
+const confirmModalDesc = document.querySelector("#confirmModalDesc");
+const btnCloseConfirm = document.querySelector("#btnCloseConfirm");
+const btnCancelConfirm = document.querySelector("#btnCancelConfirm");
+const btnConfirmAction = document.querySelector("#btnConfirmAction");
+const copyAnswerBtn = document.querySelector("#copyAnswerBtn");
+const applyAnswerBtn = document.querySelector("#applyAnswerBtn");
 const compactLayout = matchMedia("(max-width: 820px)");
+
+const CPP_CHEATSHEET = [
+  {
+    cat: "basics",
+    tag: "<iostream>",
+    title: "基础 I/O 与常用类型",
+    code: [
+      "#include <iostream>",
+      "#include <string>",
+      "int count = 3; double price = 2.5;",
+      "std::string name; std::cin >> name;",
+      "std::cout << name << ':' << count << '\\n';"
+    ].join("\n"),
+    note: "换行优先用 `'\\n'`，避免 `std::endl` 每次强制刷新缓冲区。"
+  },
+  {
+    cat: "basics",
+    tag: "流程控制",
+    title: "分支、循环与范围 for",
+    code: [
+      "if (score < 0 || score > 100) return 0;",
+      "for (int i = 0; i < n; ++i) { /* ... */ }",
+      "while (std::cin >> x) { total += x; }",
+      "for (const auto& item : items) {",
+      "    std::cout << item << '\\n';",
+      "}"
+    ].join("\n"),
+    note: "只读遍历容器优先用 `const auto&`，既简洁又避免拷贝。"
+  },
+  {
+    cat: "basics",
+    tag: "传参惯例",
+    title: "引用、const& 与函数拆分",
+    code: [
+      "int sum(const std::vector<int>& v) {",
+      "    int s = 0;",
+      "    for (int x : v) s += x;",
+      "    return s;",
+      "}",
+      "void inc(int& x) { ++x; }"
+    ].join("\n"),
+    note: "基础小类型按值传递，只读大对象传 `const&`，需修改原值传 `&`。"
+  },
+  {
+    cat: "containers",
+    tag: "<vector>",
+    title: "std::vector 动态数组",
+    code: [
+      "#include <vector>",
+      "std::vector<int> nums = { 10, 20, 30 };",
+      "nums.push_back(40);",
+      "nums.size();   // 元素个数 (size_t)",
+      "nums.empty();  // 判空首选",
+      "nums.at(0);    // 带越界检查的访问"
+    ].join("\n"),
+    note: "默认首选连续容器；不确定下标安全时用 `.at(i)` 捕获越界。"
+  },
+  {
+    cat: "containers",
+    tag: "<string>",
+    title: "字符串与整行读取",
+    code: [
+      "std::string line;",
+      "std::getline(std::cin >> std::ws, line);",
+      'auto pos = line.find(":");',
+      "if (pos != std::string::npos) {",
+      "    auto key = line.substr(0, pos);",
+      "    auto val = line.substr(pos + 1);",
+      "}"
+    ].join("\n"),
+    note: "`>>` 后紧接 `getline` 记得用 `std::ws` 吃掉残留换行符。"
+  },
+  {
+    cat: "containers",
+    tag: "<map>",
+    title: "map / unordered_map 与 set",
+    code: [
+      "std::map<std::string, int> freq;",
+      "++freq[word];",
+      "if (auto it = freq.find(k); it != freq.end())",
+      "    std::cout << it->second;",
+      "std::unordered_set<int> seen;",
+      "seen.insert(x); seen.count(x);"
+    ].join("\n"),
+    note: "只查不插请用 `.find()`，避免 `operator[]` 悄悄插入默认值 0。"
+  },
+  {
+    cat: "oop",
+    tag: "封装与枚举",
+    title: "结构体、类封装与枚举类",
+    code: [
+      "enum class Status { Todo, Doing, Done };",
+      "class Account {",
+      "    int balance_ = 0;",
+      "public:",
+      "    explicit Account(int b) : balance_(b) {}",
+      "    int balance() const { return balance_; }",
+      "};"
+    ].join("\n"),
+    note: "单参构造加 `explicit` 防隐式转换；只读成员函数末尾加 `const`。"
+  },
+  {
+    cat: "oop",
+    tag: "virtual",
+    title: "继承、多态与虚析构",
+    code: [
+      "class Shape {",
+      "public:",
+      "    virtual ~Shape() = default;",
+      "    virtual double area() const = 0;",
+      "};",
+      "class Square : public Shape {",
+      "    double area() const override { return s_*s_; }",
+      "};"
+    ].join("\n"),
+    note: "多态基类必写 `virtual ~Base() = default`，派生重写加 `override`。"
+  },
+  {
+    cat: "modern",
+    tag: "<memory>",
+    title: "智能指针与 RAII 资源管理",
+    code: [
+      "#include <memory>",
+      "auto p = std::make_unique<Widget>(1);",
+      "auto p2 = std::move(p);",
+      "auto sp = std::make_shared<Node>();",
+      "if (p2) p2->run();"
+    ].join("\n"),
+    note: "默认用 `std::unique_ptr` 独占管理，离开作用域自动析构，告别裸 `delete`。"
+  },
+  {
+    cat: "modern",
+    tag: "<algorithm>",
+    title: "模板、optional 与 STL 算法",
+    code: [
+      "template <typename T>",
+      "T clampMin(T v, T lo) { return v < lo ? lo : v; }",
+      "std::optional<int> findId(const std::string& k);",
+      "std::sort(v.begin(), v.end(),",
+      "    [](int a, int b) { return a > b; });",
+      "auto n = std::count_if(v.begin(), v.end(), pred);"
+    ].join("\n"),
+    note: "可能无结果时返回 `std::optional<T>`，避免用 `-1` 魔法值混淆业务含义。"
+  }
+];
+
+const iconBookOpenSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+const iconCloseSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>';
+const chevronDownSvg = '<svg class="hint-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+const thinkChevronSvg = '<svg class="think-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+let activeSheet = null;
+let sheetOpener = null;
+let confirmActionHandler = null;
+let railAnimTimer = null;
 
 const storedProgress = readStoredProgress() ?? emptyProgress("");
 let progressResetId = storedProgress.resetId;
@@ -329,6 +501,7 @@ function renderMarkdown(markdown) {
   let unorderedList = [];
   let orderedList = [];
   let blockquote = [];
+  let tableRows = [];
   let insideCodeBlock = false;
   let codeBlockLang = "";
   let codeBlockContent = [];
@@ -355,10 +528,40 @@ function renderMarkdown(markdown) {
   };
 
   const flushBlockquote = () => {
-    if (blockquote.length > 0) {
+    if (blockquote.length === 0) return;
+    const first = blockquote[0];
+    const calloutMatch = first.match(/^\[!(WARN|TIP)\]\s*(.*)$/i);
+    if (calloutMatch) {
+      const kind = calloutMatch[1].toLowerCase();
+      const title = calloutMatch[2] || (kind === "warn" ? "常见避坑" : "工程提示");
+      const bodyLines = blockquote.slice(1).filter(Boolean);
+      const isBullets = bodyLines.length > 0 && bodyLines.every((l) => /^-\s+/.test(l));
+      const bodyHtml = isBullets
+        ? `<ul>${bodyLines.map((l) => `<li>${inlineCode(l.replace(/^-\s+/, ""))}</li>`).join("")}</ul>`
+        : bodyLines.map((l) => `<p>${inlineCode(l)}</p>`).join("");
+      html.push(`<div class="lesson-callout ${kind}"><span class="callout-title">${escapeHtml(title)}</span>${bodyHtml}</div>`);
+    } else {
       html.push(`<blockquote>${inlineCode(blockquote.join(" "))}</blockquote>`);
-      blockquote = [];
     }
+    blockquote = [];
+  };
+
+  const parseCells = (row) => row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+
+  const flushTable = () => {
+    if (tableRows.length < 2) {
+      for (const r of tableRows) paragraph.push(r);
+      tableRows = [];
+      flushParagraph();
+      return;
+    }
+    const headers = parseCells(tableRows[0]);
+    const bodyStart = /^\|?[\s:-]+\|[\s|:-]*$/.test(tableRows[1]) ? 2 : 1;
+    const bodyRows = tableRows.slice(bodyStart).map(parseCells);
+    const thead = `<thead><tr>${headers.map((h) => `<th>${inlineCode(h)}</th>`).join("")}</tr></thead>`;
+    const tbody = `<tbody>${bodyRows.map((cells) => `<tr>${cells.map((c) => `<td>${inlineCode(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+    html.push(`<table class="lesson-table">${thead}${tbody}</table>`);
+    tableRows = [];
   };
 
   const flushAll = () => {
@@ -366,6 +569,7 @@ function renderMarkdown(markdown) {
     flushUnorderedList();
     flushOrderedList();
     flushBlockquote();
+    if (tableRows.length > 0) flushTable();
   };
 
   for (const line of lines) {
@@ -376,13 +580,15 @@ function renderMarkdown(markdown) {
         insideCodeBlock = false;
         const codeText = codeBlockContent.join("\n");
         const isCpp = codeBlockLang === "cpp" || codeBlockLang === "c++";
-        const isCopyable = isCpp || codeBlockLang === "sh" || codeBlockLang === "bash";
+        const isShell = codeBlockLang === "sh" || codeBlockLang === "bash";
+        const isCopyable = isCpp || isShell;
         const renderedCode = isCpp ? highlightCpp(codeText) : escapeHtml(codeText);
+        const langLabel = isCpp ? "C++17" : isShell ? "Shell" : "示例";
         const preClass = isCpp ? ' class="is-cpp"' : isCopyable ? "" : ' class="is-output"';
         const preHtml = `<pre${preClass}><code>${renderedCode}</code></pre>`;
         html.push(isCopyable
-          ? `<div class="code-example"><button class="copy-snippet-btn" type="button" aria-label="复制代码">复制</button>${preHtml}</div>`
-          : preHtml);
+          ? `<div class="code-example"><div class="code-example-bar"><span class="code-example-lang">${langLabel}</span><button class="copy-snippet-btn" type="button" aria-label="复制代码">复制</button></div>${preHtml}</div>`
+          : `<div class="code-example"><div class="code-example-bar"><span class="code-example-lang">${langLabel}</span></div>${preHtml}</div>`);
         codeBlockContent = [];
         codeBlockLang = "";
       } else {
@@ -403,6 +609,17 @@ function renderMarkdown(markdown) {
       continue;
     }
 
+    if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      flushParagraph();
+      flushUnorderedList();
+      flushOrderedList();
+      flushBlockquote();
+      tableRows.push(trimmed);
+      continue;
+    }
+
+    if (tableRows.length > 0) flushTable();
+
     if (trimmed.startsWith(">")) {
       flushParagraph();
       flushUnorderedList();
@@ -414,7 +631,6 @@ function renderMarkdown(markdown) {
 
     flushBlockquote();
 
-    // Headings
     const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flushParagraph();
@@ -425,7 +641,6 @@ function renderMarkdown(markdown) {
       continue;
     }
 
-    // Unordered List item
     const unorderedItem = trimmed.match(/^-\s+(.+)$/);
     if (unorderedItem) {
       flushParagraph();
@@ -434,7 +649,6 @@ function renderMarkdown(markdown) {
       continue;
     }
 
-    // Ordered List item
     const orderedItem = trimmed.match(/^(\d+)\.\s+(.+)$/);
     if (orderedItem) {
       flushParagraph();
@@ -451,6 +665,37 @@ function renderMarkdown(markdown) {
   flushAll();
 
   return html.join("");
+}
+
+function attachDisclosureAnimation(detailsEl, bodyEl) {
+  if (!detailsEl || !bodyEl) return;
+  const summary = detailsEl.querySelector("summary");
+  if (!summary) return;
+  let anim = null;
+  summary.addEventListener("click", (event) => {
+    if (typeof bodyEl.animate !== "function" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    event.preventDefault();
+    anim?.cancel();
+    if (detailsEl.open) {
+      const startH = bodyEl.getBoundingClientRect().height;
+      anim = bodyEl.animate(
+        [{ height: `${startH}px`, opacity: 1 }, { height: "0px", opacity: 0 }],
+        { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+      anim.onfinish = () => {
+        detailsEl.open = false;
+        anim = null;
+      };
+    } else {
+      detailsEl.open = true;
+      const targetH = bodyEl.scrollHeight;
+      anim = bodyEl.animate(
+        [{ height: "0px", opacity: 0 }, { height: `${targetH}px`, opacity: 1 }],
+        { duration: 210, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+      anim.onfinish = () => { anim = null; };
+    }
+  });
 }
 
 const lockIconSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="7.2" width="9.6" height="6.8" rx="1.8"/><path d="M5.4 7.2V5.3a2.6 2.6 0 0 1 5.2 0v1.9"/></svg>';
@@ -502,6 +747,22 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
   const stdin = getTestCases(lesson)[0].stdin;
   const localRun = stdin ? "printf '%s\\n' '" + stdin.replaceAll("'", "'\"'\"'") + "' | ./practice" : "./practice";
 
+  const thinkHtml = lesson.think
+    ? `
+      <details class="think-card" id="lessonThinkCard">
+        <summary>
+          <span class="think-summary-left">
+            <span class="think-badge">思考一下</span>
+            <span class="think-question">${inlineCode(lesson.think.question)}</span>
+          </span>
+          ${thinkChevronSvg}
+        </summary>
+        <div class="disclosure-body">
+          <p class="think-answer">${inlineCode(lesson.think.answer)}</p>
+        </div>
+      </details>`
+    : "";
+
   lessonArticle.innerHTML = `
     <div class="lesson-facts">
       <span class="fact-chapter">第 ${displayIndex + 1} / ${totalLessons} 章</span>
@@ -512,9 +773,17 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
       <h2 id="taskHeading">本章任务</h2>
       <div class="prose">${renderMarkdown(task || "")}</div>
     </section>
-    <details class="study-disclosure">
-      <summary>提示</summary>
-      <p>${inlineCode(lesson.hint || "先保证程序结构完整，再逐步补齐逻辑。")}</p>
+    <details class="hint-disclosure" id="lessonHintCard">
+      <summary>
+        <span class="hint-summary-left">
+          <span class="hint-badge">提示</span>
+          <span>展开解题思路</span>
+        </span>
+        ${chevronDownSvg}
+      </summary>
+      <div class="disclosure-body">
+        <p class="hint-copy">${inlineCode(lesson.hint || "先保证程序结构完整，再逐步补齐逻辑。")}</p>
+      </div>
     </details>
     ${lesson.id === 13 ? `
       <details class="study-disclosure project-bridge" id="projectBridge" hidden>
@@ -528,6 +797,7 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
         <p>内含原稿、C++17 项目、样例数据和测试。</p>
       </details>` : ""}
     <div class="prose lesson-guide">${renderMarkdown(guide)}</div>
+    ${thinkHtml}
     ${lesson.extra ? `
       <details class="study-disclosure">
         <summary>拓展阅读（选学）</summary>
@@ -539,7 +809,10 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
         <p>下载源码，在保存它的目录打开终端。使用支持 C++17 的 <code>clang++</code> 或 <code>g++</code>。</p>
         <div class="prose">
           <div class="code-example">
-            <button class="copy-snippet-btn" type="button" aria-label="复制运行命令">复制</button>
+            <div class="code-example-bar">
+              <span class="code-example-lang">Shell</span>
+              <button class="copy-snippet-btn" type="button" aria-label="复制运行命令">复制</button>
+            </div>
             <pre><code>c++ -std=c++17 chapter-${lesson.id}.cpp -o practice\n${escapeHtml(localRun)}</code></pre>
           </div>
         </div>
@@ -551,6 +824,14 @@ function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
         `<a href="${safeExternalUrl(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.title)}</a>`).join("")}</div>
     </details>
   `;
+  attachDisclosureAnimation(
+    lessonArticle.querySelector("#lessonHintCard"),
+    lessonArticle.querySelector("#lessonHintCard .disclosure-body")
+  );
+  attachDisclosureAnimation(
+    lessonArticle.querySelector("#lessonThinkCard"),
+    lessonArticle.querySelector("#lessonThinkCard .disclosure-body")
+  );
   updateProjectBridge();
 }
 
@@ -562,10 +843,16 @@ function updateProjectBridge() {
 }
 
 function renderAnswerContent(lesson) {
+  if (copyAnswerBtn) {
+    copyAnswerBtn.textContent = "复制代码";
+    copyAnswerBtn.classList.remove("is-copied");
+  }
   answerContent.innerHTML = `
     <p>${inlineCode(lesson.hint || "参考下面的写法完成当前章节。")}</p>
     <div class="code-example">
-      <button class="copy-snippet-btn" type="button" aria-label="复制参考答案">复制</button>
+      <div class="code-example-bar">
+        <span class="code-example-lang">C++17 · main.cpp</span>
+      </div>
       <pre class="is-cpp"><code>${highlightCpp(lesson.answerCode || "")}</code></pre>
     </div>
   `;
@@ -822,13 +1109,145 @@ function loadLesson(index) {
 function setAnswerDrawer(open) {
   if (open) syncAnswerDrawerBounds();
   answerDrawer.classList.toggle("is-open", open);
+  document.body.classList.toggle("is-answer-open", open);
   answerDrawer.setAttribute("aria-hidden", open ? "false" : "true");
   answerDrawer.inert = !open;
   showAnswer.classList.toggle("is-active", open);
   showAnswer.setAttribute("aria-pressed", open ? "true" : "false");
   showAnswer.innerHTML = open
-    ? '<span class="button-glyph">×</span> 隐藏答案'
-    : '<span class="button-glyph">?</span> 查看答案';
+    ? `${iconCloseSvg}<span>隐藏答案</span>`
+    : `${iconBookOpenSvg}<span>查看答案</span>`;
+}
+
+function setRailCollapsed(collapsed, { persist = true, animate = true } = {}) {
+  const root = document.documentElement;
+  if (animate) {
+    void studyGrid.offsetWidth;
+    root.classList.add("is-rail-animating");
+    window.clearTimeout(railAnimTimer);
+    railAnimTimer = window.setTimeout(() => {
+      root.classList.remove("is-rail-animating");
+      syncAnswerDrawerBounds();
+    }, 320);
+  }
+  if (collapsed) root.dataset.rail = "collapsed";
+  else delete root.dataset.rail;
+  if (railToggle) {
+    const label = collapsed ? "展开课程目录" : "收起课程目录";
+    railToggle.setAttribute("aria-expanded", String(!collapsed));
+    railToggle.setAttribute("aria-label", label);
+    railToggle.title = label;
+  }
+  if (persist) {
+    try { localStorage.setItem(railStorageKey, collapsed ? "collapsed" : "expanded"); } catch {}
+  }
+  if (!animate) syncAnswerDrawerBounds();
+}
+
+let activeCheatsheetCat = "all";
+
+function renderCheatsheet(category = activeCheatsheetCat) {
+  if (!cheatsheetGrid) return;
+  activeCheatsheetCat = category;
+  if (cheatsheetTabs) {
+    for (const tab of cheatsheetTabs.querySelectorAll(".cheat-tab")) {
+      const selected = tab.dataset.cat === category;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-selected", String(selected));
+    }
+  }
+  const items = category === "all"
+    ? CPP_CHEATSHEET
+    : CPP_CHEATSHEET.filter((item) => item.cat === category);
+  cheatsheetGrid.innerHTML = items.map((item, idx) => `
+    <section class="cheat-card" data-cheat-index="${idx}">
+      <div class="cheat-card-top">
+        <div class="cheat-card-meta">
+          <strong class="cheat-card-title">${escapeHtml(item.title)}</strong>
+          <span class="cheat-card-tag">${escapeHtml(item.tag)}</span>
+        </div>
+        <button class="cheat-copy-btn" type="button" aria-label="复制 ${escapeHtml(item.title)} 代码">复制</button>
+      </div>
+      <pre><code>${highlightCpp(item.code)}</code></pre>
+      ${item.note ? `<p class="cheat-card-note">${inlineCode(item.note)}</p>` : ""}
+    </section>
+  `).join("");
+  if (cheatsheetBody) cheatsheetBody.scrollTop = 0;
+}
+
+function openSheet(modal, opener) {
+  if (!modal) return;
+  if (activeSheet && activeSheet !== modal) closeSheet(activeSheet, { restoreFocus: false });
+  activeSheet = modal;
+  sheetOpener = opener || document.activeElement;
+  modal.hidden = false;
+  modal.setAttribute("aria-hidden", "false");
+  void modal.offsetWidth;
+  modal.classList.add("is-open");
+  document.body.classList.add("is-sheet-open");
+  const focusTarget = modal.querySelector("button, [tabindex]");
+  focusTarget?.focus({ preventScroll: true });
+}
+
+function closeSheet(modal, { restoreFocus = true } = {}) {
+  if (!modal || modal.hidden) return;
+  modal.classList.remove("is-open");
+  modal.setAttribute("aria-hidden", "true");
+  if (activeSheet === modal) activeSheet = null;
+  if (!activeSheet) document.body.classList.remove("is-sheet-open");
+  const opener = sheetOpener;
+  if (activeSheet === null) sheetOpener = null;
+  const finish = () => {
+    if (!modal.classList.contains("is-open")) modal.hidden = true;
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+  else window.setTimeout(finish, 180);
+  if (restoreFocus && opener && typeof opener.focus === "function") {
+    opener.focus({ preventScroll: true });
+  }
+}
+
+function openConfirmSheet({ title, description, confirmLabel, onConfirm, opener }) {
+  confirmModalTitle.textContent = title;
+  confirmModalDesc.textContent = description;
+  btnConfirmAction.textContent = confirmLabel;
+  confirmActionHandler = onConfirm;
+  openSheet(confirmModal, opener);
+}
+
+function performChapterReset() {
+  const lesson = getCurrentLesson();
+  if (!lesson) return;
+  cancelRun();
+  const starter = lesson.starterCode ?? "";
+  codeEditor.value = starter;
+  editorSource = starter;
+  codeEditor.scrollTop = 0;
+  codeEditor.scrollLeft = 0;
+  syncEditorChrome(codeEditor, editorLines);
+  setRunFeedback();
+  setConsole("", "已恢复初始代码");
+  draftStore.update(lesson, starter);
+  renderDraftFeedback();
+  updateResetButtonState();
+  updateChapterResetState(lesson);
+  if (getPassedIds(lesson).size > 0) setPassedTestCases(lesson, []);
+}
+
+function performProgressReset() {
+  const nextEpoch = crypto.randomUUID?.() ?? String(Date.now());
+  try {
+    localStorage.setItem(resetStorageKey, nextEpoch);
+  } catch {
+    setConsoleStatus("浏览器未能重置进度", "warn");
+    return;
+  }
+  progressResetId = nextEpoch;
+  draftStore.reset(nextEpoch);
+  passedTestCaseIdsByLessonId = {};
+  completedLessons = 0;
+  writeStoredProgress();
+  showProgressReset();
 }
 
 function setTheme(theme) {
@@ -843,7 +1262,6 @@ function setTheme(theme) {
   if (meta) meta.content = theme === "dark" ? "#111317" : "#ffffff";
   themeToggle.title = theme === "dark" ? "切换到浅色模式" : "切换到深色模式";
   themeToggle.setAttribute("aria-label", themeToggle.title);
-  themeToggle.innerHTML = `<span class="button-glyph">${theme === "dark" ? "☀" : "☾"}</span>`;
 }
 
 function toggleThemeSmoothly(nextTheme) {
@@ -1068,8 +1486,8 @@ function setActiveRun(run) {
   activeRun = run;
   submitTask.disabled = Boolean(run);
   runButtons.forEach((button) => {
+    button.dataset.running = run ? "true" : "false";
     button.querySelector("[data-run-label]").textContent = run ? "停止" : button.id === "runCode" ? "运行代码" : "运行";
-    button.querySelector(".button-glyph").textContent = run ? "■" : "▶";
   });
   renderRunFeedback();
 }
@@ -1443,7 +1861,12 @@ function bindEditorChrome(textarea, lineNode) {
     container.classList.remove("is-composing");
     syncEditorChrome(textarea, lineNode);
   });
-  if (typeof ResizeObserver === "function") new ResizeObserver(syncScroll).observe(textarea);
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => {
+      if (document.documentElement.classList.contains("is-rail-animating")) return;
+      syncScroll();
+    }).observe(textarea);
+  }
   EditorCaret.attach(textarea, highlight);
 }
 
@@ -1458,6 +1881,7 @@ function setFocusMode(open) {
   focusCode.setAttribute("aria-expanded", String(open));
   focusModal.setAttribute("role", open ? "dialog" : "region");
   focusModal.setAttribute("aria-label", open ? "专注代码" : "代码练习");
+  document.body.classList.toggle("is-focus-open", open);
   if (open) {
     focusStdinInput.value = stdinInput.value;
     focusModal.showModal();
@@ -1630,13 +2054,86 @@ function bindEvents() {
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.isComposing || isFocusOpen()) return;
-    if (studyGrid.classList.contains("catalog-open")) {
+    if (activeSheet) {
+      closeSheet(activeSheet);
+    } else if (studyGrid.classList.contains("catalog-open")) {
       setCatalog(false);
       catalogToggle.focus({ preventScroll: true });
     } else if (answerDrawer.classList.contains("is-open")) {
       setAnswerDrawer(false);
       showAnswer.focus({ preventScroll: true });
     }
+  });
+
+  railToggle?.addEventListener("click", () => {
+    const collapsed = document.documentElement.dataset.rail === "collapsed";
+    setRailCollapsed(!collapsed);
+  });
+
+  btnCheatsheet?.addEventListener("click", () => {
+    renderCheatsheet("all");
+    openSheet(cheatsheetModal, btnCheatsheet);
+  });
+  cheatsheetTabs?.addEventListener("click", (event) => {
+    const tab = event.target.closest(".cheat-tab");
+    if (!tab?.dataset.cat) return;
+    renderCheatsheet(tab.dataset.cat);
+  });
+  cheatsheetGrid?.addEventListener("click", (event) => {
+    const btn = event.target.closest(".cheat-copy-btn");
+    if (!btn) return;
+    const code = btn.closest(".cheat-card")?.querySelector("pre code")?.textContent || "";
+    copyToClipboard(code).then((ok) => {
+      if (!ok) return;
+      btn.textContent = "已复制";
+      btn.classList.add("is-copied");
+      window.setTimeout(() => {
+        btn.textContent = "复制";
+        btn.classList.remove("is-copied");
+      }, 1500);
+    });
+  });
+  btnCloseCheatsheet?.addEventListener("click", () => closeSheet(cheatsheetModal));
+  cheatsheetModal?.addEventListener("click", (event) => {
+    if (event.target === cheatsheetModal) closeSheet(cheatsheetModal);
+  });
+
+  btnCloseConfirm?.addEventListener("click", () => closeSheet(confirmModal));
+  btnCancelConfirm?.addEventListener("click", () => closeSheet(confirmModal));
+  confirmModal?.addEventListener("click", (event) => {
+    if (event.target === confirmModal) closeSheet(confirmModal);
+  });
+  btnConfirmAction?.addEventListener("click", () => {
+    const handler = confirmActionHandler;
+    confirmActionHandler = null;
+    closeSheet(confirmModal, { restoreFocus: false });
+    if (typeof handler === "function") handler();
+  });
+
+  copyAnswerBtn?.addEventListener("click", () => {
+    const code = getCurrentLesson()?.answerCode || "";
+    copyToClipboard(code).then((ok) => {
+      if (!ok) return;
+      copyAnswerBtn.textContent = "已复制";
+      copyAnswerBtn.classList.add("is-copied");
+      window.setTimeout(() => {
+        copyAnswerBtn.textContent = "复制代码";
+        copyAnswerBtn.classList.remove("is-copied");
+      }, 1600);
+    });
+  });
+
+  applyAnswerBtn?.addEventListener("click", () => {
+    const lesson = getCurrentLesson();
+    if (!lesson?.answerCode) return;
+    codeEditor.value = lesson.answerCode;
+    codeEditor.scrollTop = 0;
+    codeEditor.scrollLeft = 0;
+    syncEditorChrome(codeEditor, editorLines);
+    saveEditorChange();
+    setConsole("", "已填入参考实现");
+    setAnswerDrawer(false);
+    focusEditor();
   });
 
   showAnswer.addEventListener("click", () => {
@@ -1665,21 +2162,13 @@ function bindEvents() {
   resetChapter?.addEventListener("click", () => {
     const lesson = getCurrentLesson();
     if (!lesson || resetChapter.hidden) return;
-    if (!window.confirm("恢复本章初始代码？当前修改将被替换。")) return;
-    cancelRun();
-    const starter = lesson.starterCode ?? "";
-    codeEditor.value = starter;
-    editorSource = starter;
-    codeEditor.scrollTop = 0;
-    codeEditor.scrollLeft = 0;
-    syncEditorChrome(codeEditor, editorLines);
-    setRunFeedback();
-    setConsole("", "已恢复初始代码");
-    draftStore.update(lesson, starter);
-    renderDraftFeedback();
-    updateResetButtonState();
-    updateChapterResetState(lesson);
-    if (getPassedIds(lesson).size > 0) setPassedTestCases(lesson, []);
+    openConfirmSheet({
+      title: "恢复本章初始代码",
+      description: "当前在编辑器中的修改将被替换为本章初始模板，此操作无法撤销。",
+      confirmLabel: "确认恢复",
+      onConfirm: performChapterReset,
+      opener: resetChapter
+    });
   });
 
   nextLessonButton.addEventListener("click", () => {
@@ -1690,21 +2179,14 @@ function bindEvents() {
   });
 
   resetProgress.addEventListener("click", () => {
-    if (!resetProgress.disabled && !window.confirm("确认重置学习进度？")) return;
-
-    const nextEpoch = crypto.randomUUID?.() ?? String(Date.now());
-    try {
-      localStorage.setItem(resetStorageKey, nextEpoch);
-    } catch {
-      setConsoleStatus("浏览器未能重置进度", "warn");
-      return;
-    }
-    progressResetId = nextEpoch;
-    draftStore.reset(nextEpoch);
-    passedTestCaseIdsByLessonId = {};
-    completedLessons = 0;
-    writeStoredProgress();
-    showProgressReset();
+    if (resetProgress.disabled) return;
+    openConfirmSheet({
+      title: "重置学习进度",
+      description: `将清空全部 ${totalLessons} 章的完成记录与本地代码草稿，并回到第 1 章。此操作无法撤销。`,
+      confirmLabel: "确认重置",
+      onConfirm: performProgressReset,
+      opener: resetProgress
+    });
   });
 
   themeToggle.addEventListener("click", () => {
@@ -1752,6 +2234,8 @@ function boot() {
   }
 
   document.querySelector("#runnerNotice").hidden = usesLocalRunner;
+  if (backHall && usesLocalRunner) backHall.href = "https://pursuing-coding.github.io/";
+  setRailCollapsed(document.documentElement.dataset.rail === "collapsed", { persist: false, animate: false });
   setTheme(readStoredTheme());
   renderProgress();
   let resume = 0;

@@ -22,29 +22,27 @@
   --code-text: #111827;
 
   /* Nordic Glacier Mist Liquid Glass tokens */
-  --glass-border: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.84);
   --card-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(248, 252, 255, 0.56) 100%);
+  --card-head-glass: rgba(255, 255, 255, 0.34);
   --rail-glass: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(246, 251, 255, 0.50) 100%);
   --bar-glass: rgba(255, 255, 255, 0.58);
-  --sticky-glass: rgba(249, 252, 255, 0.90);
-  --overlay-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.93) 0%, rgba(246, 250, 255, 0.89) 100%);
+  --sticky-glass: rgba(247, 251, 255, 0.99);
+  --overlay-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(246, 250, 255, 0.90) 100%);
   --gutter-glass: rgba(238, 245, 254, 0.34);
-  --pill-glass: rgba(255, 255, 255, 0.68);
+  --pill-glass: rgba(255, 255, 255, 0.66);
   --backdrop-mist: rgba(214, 230, 252, 0.36);
 
   --shadow:
     0 0 0 0.5px rgba(24, 58, 128, 0.075),
     0 24px 64px -16px rgba(20, 52, 118, 0.16),
     0 6px 20px -6px rgba(20, 52, 118, 0.07),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.50);
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
   --shadow-card:
     0 0 0 0.5px rgba(24, 58, 128, 0.065),
     0 14px 36px -12px rgba(24, 58, 128, 0.085),
-    0 4px 12px -4px rgba(24, 58, 128, 0.045),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.48),
-    inset 0 -1px 0 rgba(186, 214, 255, 0.22);
+    0 4px 12px -4px rgba(24, 58, 128, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
   --brand-badge-bg: linear-gradient(135deg, #d9f4fb 0%, #dbeafe 55%, #c7ddfe 100%);
   --brand-badge-border: rgba(2, 132, 199, 0.10);
   --brand-badge-shadow: 0 2px 8px rgba(3, 105, 161, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.90);
@@ -95,27 +93,26 @@
   --code-bg: transparent;
   --code-text: #e8edf5;
 
-  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-border: rgba(255, 255, 255, 0.11);
   --card-glass: linear-gradient(155deg, rgba(24, 33, 50, 0.62) 0%, rgba(14, 20, 34, 0.50) 100%);
+  --card-head-glass: rgba(255, 255, 255, 0.025);
   --rail-glass: linear-gradient(160deg, rgba(22, 30, 46, 0.58) 0%, rgba(13, 19, 32, 0.48) 100%);
   --bar-glass: rgba(12, 18, 30, 0.62);
-  --sticky-glass: rgba(18, 25, 39, 0.90);
-  --overlay-glass: linear-gradient(155deg, rgba(22, 29, 44, 0.92) 0%, rgba(15, 20, 33, 0.88) 100%);
+  --sticky-glass: rgba(14, 21, 35, 0.99);
+  --overlay-glass: linear-gradient(155deg, rgba(22, 29, 44, 0.93) 0%, rgba(15, 20, 33, 0.89) 100%);
   --gutter-glass: rgba(0, 0, 0, 0.14);
-  --pill-glass: rgba(255, 255, 255, 0.075);
+  --pill-glass: rgba(255, 255, 255, 0.06);
   --backdrop-mist: rgba(7, 12, 24, 0.50);
 
   --shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.34),
     0 26px 68px -14px rgba(3, 8, 22, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.19),
-    inset 0 0 0 1px rgba(148, 197, 255, 0.07);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   --shadow-card:
-    0 0 0 0.5px rgba(0, 0, 0, 0.24),
+    0 0 0 0.5px rgba(0, 0, 0, 0.26),
     0 18px 44px -14px rgba(4, 10, 26, 0.44),
     0 4px 12px -4px rgba(4, 10, 26, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.17),
-    inset 0 0 0 1px rgba(148, 197, 255, 0.055);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --brand-badge-bg: linear-gradient(135deg, rgba(6, 182, 212, 0.22) 0%, rgba(37, 99, 235, 0.26) 100%), #18202c;
   --brand-badge-border: rgba(125, 211, 252, 0.18);
   --brand-badge-shadow: 0 2px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -761,8 +758,12 @@ html[data-rail="collapsed"] .level-sidebar {
   padding: 0 6px 14px;
 }
 
-.level-group + .level-group {
-  margin-top: 8px;
+.level-group {
+  padding-bottom: 8px;
+}
+
+.level-group:last-child {
+  padding-bottom: 0;
 }
 
 .level-group-title {
@@ -771,9 +772,8 @@ html[data-rail="collapsed"] .level-sidebar {
   z-index: 2;
   margin: 0 -6px;
   padding: 10px 14px 6px;
-  background: var(--sticky-glass);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  background: transparent;
+  border-bottom: 1px solid transparent;
   color: var(--faint);
   font-size: 0.71rem;
   font-weight: 600;
@@ -782,6 +782,19 @@ html[data-rail="collapsed"] .level-sidebar {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.level-group-title.is-stuck {
+  background: var(--sticky-glass);
+  border-bottom-color: var(--hairline);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  box-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="dark"] .level-group-title.is-stuck {
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.4);
 }
 
 .level-item {
@@ -960,8 +973,8 @@ html[data-rail="collapsed"] .level-sidebar {
 .lesson-task {
   margin: 0 0 12px;
   padding: 13px 15px;
-  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--hairline));
-  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--brand) 16%, var(--hairline));
+  border-radius: 13px;
   background: color-mix(in srgb, var(--brand) 4.5%, var(--panel-soft));
 }
 
@@ -985,8 +998,8 @@ html[data-rail="collapsed"] .level-sidebar {
 }
 
 :root[data-theme="dark"] .lesson-task {
-  background: color-mix(in srgb, var(--brand) 8%, var(--panel-soft));
-  border-color: color-mix(in srgb, var(--brand) 24%, var(--hairline));
+  background: color-mix(in srgb, var(--brand) 7%, var(--panel-soft));
+  border-color: rgba(88, 166, 255, 0.20);
 }
 
 :root[data-theme="dark"] .lesson-task pre {
@@ -1595,8 +1608,8 @@ body:not(.is-focus-open) .editor-panel:has(#codeEditor:focus),
 .input-panel:has(#stdinInput:focus),
 .focus-modal:modal .code-surface:has(#codeEditor:focus),
 .focus-modal:modal .focus-input-panel:has(#focusStdinInput:focus) {
-  border-color: color-mix(in srgb, var(--brand) 42%, var(--line));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 10%, transparent), var(--shadow-card);
+  border-color: color-mix(in srgb, var(--brand) 36%, var(--glass-border));
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--brand) 13%, transparent), var(--shadow-card);
 }
 
 .panel-toolbar {
@@ -1605,9 +1618,9 @@ body:not(.is-focus-open) .editor-panel:has(#codeEditor:focus),
   justify-content: space-between;
   gap: 8px;
   min-height: 41px;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 7px 6px 14px;
   border-bottom: 1px solid var(--hairline);
-  background: transparent;
+  background: var(--card-head-glass);
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 600;
@@ -1658,17 +1671,23 @@ body:not(.is-focus-open) .editor-panel:has(#codeEditor:focus),
   font-size: 0.73rem;
   font-weight: 500;
   white-space: nowrap;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .soft-button {
-  background: transparent;
+  background: var(--pill-glass);
   color: var(--muted);
-  border-color: var(--line);
+  border-color: var(--hairline);
+  box-shadow: 0 1px 2px rgba(24, 58, 128, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+:root[data-theme="dark"] .soft-button {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .soft-button:hover {
-  background: var(--panel-soft);
+  background: var(--panel);
+  border-color: var(--line);
   color: var(--text);
 }
 
@@ -2090,6 +2109,7 @@ body:not(.is-focus-open) .editor-panel:has(#codeEditor:focus),
 }
 
 .footer-shortcuts {
+  padding-left: 4px;
   color: var(--faint);
   font-size: 0.73rem;
   font-weight: 500;

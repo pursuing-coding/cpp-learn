@@ -55,6 +55,7 @@ const testCaseList = document.querySelector("#testCaseList");
 const testSummary = document.querySelector("#testSummary");
 const catalogToggle = document.querySelector("#catalogToggle");
 const studyGrid = document.querySelector("#studyGrid");
+const courseNav = document.querySelector("#courseNav");
 const locateButtons = document.querySelectorAll("#locateError, #focusLocateError");
 const retryButtons = document.querySelectorAll("#retryCase, #focusRetryCase");
 const continueProject = document.querySelector("#continueProject");
@@ -236,6 +237,26 @@ let activeSheet = null;
 let sheetOpener = null;
 let confirmActionHandler = null;
 let railAnimTimer = null;
+let stickyRailFrame = 0;
+
+function syncStickyStageHeaders() {
+  if (!courseNav || !levelList) return;
+  const scrollTop = courseNav.scrollTop;
+  const railTop = courseNav.getBoundingClientRect().top;
+  for (const el of levelList.querySelectorAll(".level-group-title")) {
+    const rect = el.getBoundingClientRect();
+    const stuck = scrollTop > 4 && rect.top <= railTop + 2 && rect.bottom > railTop;
+    el.classList.toggle("is-stuck", stuck);
+  }
+}
+
+function scheduleStickyStageSync() {
+  if (stickyRailFrame) return;
+  stickyRailFrame = window.requestAnimationFrame(() => {
+    stickyRailFrame = 0;
+    syncStickyStageHeaders();
+  });
+}
 
 const storedProgress = readStoredProgress() ?? emptyProgress("");
 let progressResetId = storedProgress.resetId;
@@ -733,6 +754,7 @@ function renderLevels() {
       `
     )
     .join("");
+  scheduleStickyStageSync();
 }
 
 function renderLessonContent(lesson, displayIndex = currentLessonIndex) {
@@ -2069,6 +2091,7 @@ function bindEvents() {
     const collapsed = document.documentElement.dataset.rail === "collapsed";
     setRailCollapsed(!collapsed);
   });
+  courseNav?.addEventListener("scroll", scheduleStickyStageSync, { passive: true });
 
   btnCheatsheet?.addEventListener("click", () => {
     renderCheatsheet("all");

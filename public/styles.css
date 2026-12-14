@@ -2567,15 +2567,6 @@ body:not(.is-focus-open) .editor-panel:has(#codeEditor:focus),
   word-break: break-word;
 }
 
-.runner-notice {
-  margin: 0;
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--panel-soft);
-  color: var(--muted);
-  font-size: 0.74rem;
-}
-
 /* Apple Sheet Modals (Cheatsheet & Confirm) */
 .sheet-backdrop {
   position: fixed;

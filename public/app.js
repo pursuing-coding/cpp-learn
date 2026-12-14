@@ -2256,7 +2256,6 @@ function boot() {
       : "Ctrl+Enter 运行 · Ctrl+Shift+Enter 提交 · Ctrl+/ 注释";
   }
 
-  document.querySelector("#runnerNotice").hidden = usesLocalRunner;
   if (backHall && usesLocalRunner) backHall.href = "https://pursuing-coding.github.io/";
   setRailCollapsed(document.documentElement.dataset.rail === "collapsed", { persist: false, animate: false });
   setTheme(readStoredTheme());
